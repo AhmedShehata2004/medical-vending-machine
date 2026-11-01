@@ -1,6 +1,7 @@
 import 'package:device_preview/device_preview.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
+import 'package:my_medical_vending_machine/features/auth/presentation/screens/splash_screen.dart';
 
 void main() {
   DevicePreview.enable();
@@ -38,18 +39,7 @@ class _MyAppState extends State<MyApp> {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF185941)),
         useMaterial3: true,
       ),
-      home: Scaffold(
-        appBar: AppBar(
-          title: const Text('My Medical App'),
-          backgroundColor: const Color(0xFFDCF3E8),
-        ),
-        body: const Center(
-          child: Text(
-            'Medical Vending Machine !',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-        ),
-      ),
+      home: const SplashScreen(),
     );
   }
 }
