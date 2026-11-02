@@ -1,0 +1,41 @@
+import 'package:equatable/equatable.dart';
+
+abstract class Failure extends Equatable {
+  final String message;
+  const Failure(this.message);
+
+  @override
+  List<Object> get props => [message];
+}
+
+class ServerFailure extends Failure {
+  const ServerFailure(super.message);
+}
+
+class AuthFailure extends Failure {
+  const AuthFailure(super.message);
+}
+
+class NetworkFailure extends Failure {
+  const NetworkFailure([super.message = 'تعذر الاتصال بالإنترنت، يرجى التحقق من الشبكة']);
+}
+
+class UserNotFoundFailure extends Failure {
+  const UserNotFoundFailure([super.message = 'البريد الإلكتروني أو كلمة المرور غير صحيحة']);
+}
+
+class EmailAlreadyInUseFailure extends Failure {
+  const EmailAlreadyInUseFailure([super.message = 'هذا البريد الإلكتروني مسجل بالفعل']);
+}
+
+class WeakPasswordFailure extends Failure {
+  const WeakPasswordFailure([super.message = 'كلمة المرور ضعيفة للغاية']);
+}
+
+class UserDisabledFailure extends Failure {
+  const UserDisabledFailure([super.message = 'تم تعطيل هذا الحساب من قبل الإدارة']);
+}
+
+class RollbackFailure extends Failure {
+  const RollbackFailure([super.message = 'حدث خطأ أثناء إعداد الحساب، يرجى إعادة المحاولة']);
+}
