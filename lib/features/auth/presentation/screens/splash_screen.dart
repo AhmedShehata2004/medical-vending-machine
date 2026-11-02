@@ -56,56 +56,58 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: BoxDecoration(gradient: AppColors.SplashScreenGradient),
-        child: FadeTransition(
-          opacity: _fadeAnimation,
-          child: ScaleTransition(
-            scale: _scaleAnimation,
-            child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 200,
-                    height: 200,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.08),
-                          blurRadius: 24,
-                          offset: const Offset(0, 10),
+    return SafeArea(
+      child: Scaffold(
+        body: Container(
+          width: double.infinity,
+          height: double.infinity,
+          decoration: BoxDecoration(gradient: AppColors.SplashScreenGradient),
+          child: FadeTransition(
+            opacity: _fadeAnimation,
+            child: ScaleTransition(
+              scale: _scaleAnimation,
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 200,
+                      height: 200,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.08),
+                            blurRadius: 24,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
+                      ),
+                      child: ClipOval(
+                        child: Image.asset(
+                          AppAssets.SplashScreenLogo,
+                          fit: BoxFit.contain,
                         ),
-                      ],
-                    ),
-                    child: ClipOval(
-                      child: Image.asset(
-                        AppAssets.SplashScreenLogo,
-                        fit: BoxFit.contain,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 32),
-                  const Text(AppStrings.splashTitle, style: AppStyles.splashTitle),
-                  const SizedBox(height: 8),
-                  const Text(
-                    AppStrings.splashSubtitle,
-                    style: AppStyles.splashSubtitle,
-                  ),
-                  const SizedBox(height: 48),
-                  const SizedBox(
-                    width: 32,
-                    height: 32,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 3,
-                      valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF1B5E20)),
+                    const SizedBox(height: 32),
+                    const Text(AppStrings.splashTitle, style: AppStyles.splashTitle),
+                    const SizedBox(height: 8),
+                    const Text(
+                      AppStrings.splashSubtitle,
+                      style: AppStyles.splashSubtitle,
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 48),
+                    const SizedBox(
+                      width: 32,
+                      height: 32,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 3,
+                        valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF1B5E20)),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
