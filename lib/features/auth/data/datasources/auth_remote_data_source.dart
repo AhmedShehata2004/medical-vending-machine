@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
-
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:my_medical_vending_machine/core/errors/exceptions.dart';
 import 'package:my_medical_vending_machine/core/services/secure_storage_service.dart';
 import 'package:my_medical_vending_machine/features/auth/data/models/user_model.dart';
@@ -22,28 +22,32 @@ abstract class AuthRemoteDataSource {
     required int age,
   });
 
-  // Future<UserModel> signInWithGoogle();
+  Future<UserModel> signInWithGoogle();
 
-  // Future<UserModel?> autoLogin();
+   Future<UserModel?> autoLogin();
 
-  // Future<void> sendPasswordResetEmail(String email);
+  Future<void> sendPasswordResetEmail(String email);
 
-  // Future<void> logout();
+  Future<void> logout();
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   final FirebaseAuth _firebaseAuth;
   final FirebaseFirestore _firestore;
   final SecureStorageService _storageService;
+  final GoogleSignIn _googleSignIn;
    
 
   AuthRemoteDataSourceImpl({
     FirebaseAuth? firebaseAuth,
     FirebaseFirestore? firestore,
     SecureStorageService? storageService,
+    GoogleSignIn? googleSignIn,
+
   }) : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
        _firestore = firestore ?? FirebaseFirestore.instance,
-       _storageService = storageService ?? SecureStorageService();
+      _storageService = storageService ?? SecureStorageService(),
+      _googleSignIn = googleSignIn ?? GoogleSignIn();
 
   @override
   Future<UserModel> signUp({
@@ -155,8 +159,156 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
   }
 
+  @override
+  Future<void> sendPasswordResetEmail(String email) async {
+    try {
+      final trimmedEmail = email.trim();
+      // First check if email exists in Firestore users collection
+      final querySnapshot = await _firestore
+          .collection('users')
+          .where('email', isEqualTo: trimmedEmail)
+          .limit(1)
+          .get();
+
+      if (querySnapshot.docs.isEmpty) {
+        throw const AuthException(
+          message: 'هذا البريد الإلكتروني غير مسجل لدينا، يرجى إنشاء حساب أولاً',
+        );
+      }
+
+      // If exists, proceed to send the official Firebase password reset link
+      await _firebaseAuth.sendPasswordResetEmail(email: trimmedEmail);
+    } on FirebaseAuthException {
+      rethrow;
+    } catch (e) {
+      if (e is AuthException) rethrow;
+      throw ServerException(message: e.toString());
+    }
+  }
+
+  @override
+  Future<UserModel> signInWithGoogle() async {
+    try {
+      UserCredential userCredential;
+      if (kIsWeb) {
+        // Web Google Sign-In using GoogleAuthProvider Popup
+        final googleProvider = GoogleAuthProvider();
+        googleProvider.addScope('email');
+        googleProvider.addScope('profile');
+        userCredential = await _firebaseAuth.signInWithPopup(googleProvider);
+      } else {
+        // Mobile Google Sign-In
+        final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+        if (googleUser == null) {
+          throw const AuthException(message: 'تم إلغاء تسجيل الدخول عبر Google');
+        }
+        final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+        final AuthCredential credential = GoogleAuthProvider.credential(
+          accessToken: googleAuth.accessToken,
+          idToken: googleAuth.idToken,
+        );
+        userCredential = await _firebaseAuth.signInWithCredential(credential);
+      }
+
+      final user = userCredential.user;
+      if (user == null) {
+        throw const AuthException(message: 'تعذر الحصول على بيانات حساب Google');
+      }
+
+      // Check if user document already exists in Firestore
+      final docRef = _firestore.collection('users').doc(user.uid);
+      final doc = await docRef.get();
+
+      if (doc.exists && doc.data() != null) {
+        final existingUser = UserModel.fromMap(doc.data()!, doc.id);
+        if (!existingUser.isActive) {
+          await _firebaseAuth.signOut();
+          throw const AuthException(message: 'تم تجميد هذا الحساب من قبل الإدارة');
+        }
+        await _storageService.setRememberMe(true);
+        return existingUser;
+      } else {
+        // First-time Google User: Auto-register in Firestore with default 'user' role
+        final nameParts = (user.displayName ?? 'مستخدم جديد').split(' ');
+        final firstName = nameParts.isNotEmpty ? nameParts.first : 'مستخدم';
+        final lastName = nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '';
+
+        final newUser = UserModel(
+          uid: user.uid,
+          email: user.email ?? '',
+          firstName: firstName,
+          lastName: lastName,
+          phone: user.phoneNumber ?? '',
+          age: 20, // Default adult age for Google sign-in
+          role: 'user',
+          isActive: true,
+        );
+
+        await docRef.set(newUser.toInitialMap());
+        await _storageService.setRememberMe(true);
+        return newUser;
+      }
+    } on FirebaseAuthException {
+      rethrow;
+    } catch (e) {
+      if (e is AuthException) rethrow;
+      throw ServerException(message: e.toString());
+    }
+  }
 
 
+    @override
+  Future<UserModel?> autoLogin() async {
+    try {
+      final isRemembered = await _storageService.getRememberMe();
+      if (!isRemembered) {
+        await _firebaseAuth.signOut();
+        return null;
+      }
+
+      final currentUser = _firebaseAuth.currentUser;
+      if (currentUser == null) {
+        return null;
+      }
+
+      try {
+        await currentUser.reload();
+      } catch (_) {
+        await _firebaseAuth.signOut();
+        return null;
+      }
+
+      final doc = await _firestore.collection('users').doc(currentUser.uid).get();
+      if (!doc.exists || doc.data() == null) {
+        await _firebaseAuth.signOut();
+        return null;
+      }
+
+      final userModel = UserModel.fromMap(doc.data()!, doc.id);
+      if (!userModel.isActive) {
+        await _firebaseAuth.signOut();
+        return null;
+      }
+
+      return userModel;
+    } catch (_) {
+      return null;
+    }
+  } 
+
+
+    @override
+  Future<void> logout() async {
+    try {
+      await _firebaseAuth.signOut();
+      try {
+        await _googleSignIn.signOut();
+      } catch (_) {}
+      await _storageService.clearAll();
+    } catch (e) {
+      throw ServerException(message: e.toString());
+    }
+  }
   String _firestoreProfileErrorMessage(Object error) {
     if (error is FirebaseException) {
       switch (error.code) {

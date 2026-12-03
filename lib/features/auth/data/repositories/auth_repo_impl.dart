@@ -1,7 +1,6 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:dartz/dartz.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
-
 import 'package:my_medical_vending_machine/core/errors/exceptions.dart';
 import 'package:my_medical_vending_machine/core/errors/failure.dart';
 import 'package:my_medical_vending_machine/features/auth/data/datasources/auth_remote_data_source.dart';
@@ -70,11 +69,59 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-   @override
-  Future<Either<Failure, Unit>> sendPasswordResetEmail(String email) {
-    // TODO: implement sendPasswordResetEmail
-    throw UnimplementedError();
+ @override
+  Future<Either<Failure, Unit>> sendPasswordResetEmail(String email) async {
+    try {
+      await remoteDataSource.sendPasswordResetEmail(email);
+      return const Right(unit);
+    } on FirebaseAuthException catch (e) {
+      return Left(_mapFirebaseAuthException(e));
+    } on AuthException catch (e) {
+      return Left(AuthFailure(e.message));
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
   }
+
+@override
+  Future<Either<Failure, UserEntity>> signInWithGoogle() async {
+    try {
+      final user = await remoteDataSource.signInWithGoogle();
+      return Right(user);
+    } on FirebaseAuthException catch (e) {
+      return Left(_mapFirebaseAuthException(e));
+    } on AuthException catch (e) {
+      return Left(AuthFailure(e.message));
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+ 
+
+  @override
+  Future<Either<Failure, Unit>> logout() async {
+    try {
+      await remoteDataSource.logout();
+      return const Right(unit);
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+    @override
+  Future<Either<Failure, UserEntity?>> autoLogin() async {
+    try {
+      final user = await remoteDataSource.autoLogin();
+      return Right(user);
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
 
   Failure _mapFirebaseAuthException(FirebaseAuthException e) {
     switch (e.code) {
@@ -122,23 +169,6 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  @override
-  Future<Either<Failure, UserEntity?>> autoLogin() {
-    // TODO: implement autoLogin
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<Either<Failure, Unit>> logout() {
-    // TODO: implement logout
-    throw UnimplementedError();
-  }
 
 
-
-  @override
-  Future<Either<Failure, UserEntity>> signInWithGoogle() {
-    // TODO: implement signInWithGoogle
-    throw UnimplementedError();
-  }
 }

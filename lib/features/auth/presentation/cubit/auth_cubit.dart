@@ -1,5 +1,6 @@
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:my_medical_vending_machine/core/usecases/use_Case.dart';
 import 'package:my_medical_vending_machine/features/auth/domain/usecases/auto_login_use_case.dart';
 import 'package:my_medical_vending_machine/features/auth/domain/usecases/forgot_pass_use_case.dart';
 import 'package:my_medical_vending_machine/features/auth/domain/usecases/logout_use_case.dart';
@@ -24,6 +25,21 @@ class AuthCubit extends Cubit<AuthState> {
     required this.logoutUseCase,
   }) : super(AuthInitial());
   
+
+  Future<void> checkAutoLogin() async {
+    emit(AuthLoading());
+    final result = await autoLoginUseCase(const NoParams());
+    result.fold(
+      (failure) => emit(Unauthenticated()),
+      (user) {
+        if (user != null) {
+          emit(Authenticated(user));
+        } else {
+          emit(Unauthenticated());
+        }
+      },
+    );
+  }
   Future<void> signUp({
     required String email,
     required String password,
@@ -69,6 +85,39 @@ class AuthCubit extends Cubit<AuthState> {
     );
   }  
   
- 
+
+ Future<void> sendPasswordReset(String email) async {
+    emit(AuthLoading());
+    final result = await forgotPasswordUseCase(email);
+    result.fold(
+      (failure) => emit(AuthFailureState(failure.message)),
+      (_) => emit(PasswordResetEmailSent(email)),
+    );
+  }
+  
+  Future<void> signInWithGoogle() async {
+    emit(AuthLoading());
+    final result = await signInWithGoogleUseCase(const NoParams());
+    result.fold(
+      (failure) => emit(AuthFailureState(failure.message)),
+      (user) => emit(Authenticated(user)),
+    );
+  }
+
+
+  void continueAsGuest() {
+    emit(GuestModeActive());
+  }
+
+
+
+  Future<void> logout() async {
+    emit(AuthLoading());
+    final result = await logoutUseCase(const NoParams());
+    result.fold(
+      (failure) => emit(AuthFailureState(failure.message)),
+      (_) => emit(Unauthenticated()),
+    );
+  }
 
 }

@@ -3,11 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:my_medical_vending_machine/core/constants/app_assets.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/cubit/auth_states.dart';
+import 'package:my_medical_vending_machine/features/auth/presentation/screens/admin_placeholder_view.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/screens/forgot_password_screen.dart';
+import 'package:my_medical_vending_machine/features/auth/presentation/screens/home_placeholder_view.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/screens/sign_up_screen.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/widgets/custom_button.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/widgets/custom_text_field.dart';
-import 'package:my_medical_vending_machine/features/home/presentation/screens/user_home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -44,22 +45,33 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return BlocConsumer<AuthCubit, AuthState>(
       listener: (context, state) {
-        if (state is AuthFailureState) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.message),
-              backgroundColor: Colors.red,
-            ),
-          );
-        } else if (state is Authenticated) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const UserHomeScreen(),
+      if (state is AuthFailureState) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.message),
+                backgroundColor: Colors.red.shade700,
+                behavior: SnackBarBehavior.floating,
               ),
             );
-        }
-      },
+          } else if (state is Authenticated) {
+            if (state.user.isAdmin) {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (_) => AdminPlaceholderView(admin: state.user)),
+              );
+            } else {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (_) => HomePlaceholderView(user: state.user)),
+              );
+            }
+          } else if (state is GuestModeActive) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const HomePlaceholderView(isGuest: true)),
+            );
+          }
+        },
       builder: (context, state) {
         final isLoading = state is AuthLoading;
         return SafeArea(
@@ -198,9 +210,12 @@ class _LoginScreenState extends State<LoginScreen> {
                           isOutlined: true,
                           backgroundColor: const Color(0xFF1B5E20),
                           textColor: const Color(0xFF1B5E20),
-                          onPressed: () {
-                            // Handle continue as guest action
-                          },
+                          onPressed: isLoading
+                              ? null
+                              : () {
+                                  context.read<AuthCubit>().continueAsGuest();
+                                },
+                       
                         ),
                         const SizedBox(height: 16),
 
@@ -230,9 +245,11 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(height: 8),
 
                         InkWell(
-                          onTap: () {
-                            // Handle Google Sign-In
-                          },
+                          onTap: isLoading
+                              ? null
+                              : () {
+                                  context.read<AuthCubit>().signInWithGoogle();
+                                },
                           borderRadius: BorderRadius.circular(12),
                           child: Container(
                             height: 50,
