@@ -24,11 +24,11 @@ class UserEntity extends Equatable {
     required this.age,
     required this.role,
     this.isActive = true,
-    this.address = ' كفر الشيخ - مصر',
+    this.address = '',
     this.photoUrl = '',
-    this.cardNumber = '**** **** **** 2026',
+    this.cardNumber = '',
     this.cardHolder = '',
-    this.cardExpiry = '12/28',
+    this.cardExpiry = '',
   });
 
   bool get isAdmin => role == 'admin';

@@ -46,6 +46,35 @@ class AuthRepositoryImpl implements AuthRepository {
       return Left(ServerFailure(e.toString()));
     }
   }
+   @override
+    Future<Either<Failure, UserEntity>> signIn({
+    required String email,
+    required String password,
+    required bool rememberMe,
+  }) async{
+     try {
+      final user = await remoteDataSource.signIn(
+        email: email,
+        password: password,
+        rememberMe: rememberMe,
+      );
+      return Right(user);
+    } on FirebaseAuthException catch (e) {
+      return Left(_mapFirebaseAuthException(e));
+    } on AuthException catch (e) {
+      return Left(AuthFailure(e.message));
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+   @override
+  Future<Either<Failure, Unit>> sendPasswordResetEmail(String email) {
+    // TODO: implement sendPasswordResetEmail
+    throw UnimplementedError();
+  }
 
   Failure _mapFirebaseAuthException(FirebaseAuthException e) {
     switch (e.code) {
@@ -105,21 +134,7 @@ class AuthRepositoryImpl implements AuthRepository {
     throw UnimplementedError();
   }
 
-  @override
-  Future<Either<Failure, Unit>> sendPasswordResetEmail(String email) {
-    // TODO: implement sendPasswordResetEmail
-    throw UnimplementedError();
-  }
 
-  @override
-  Future<Either<Failure, UserEntity>> signIn({
-    required String email,
-    required String password,
-    required bool rememberMe,
-  }) {
-    // TODO: implement signIn
-    throw UnimplementedError();
-  }
 
   @override
   Future<Either<Failure, UserEntity>> signInWithGoogle() {

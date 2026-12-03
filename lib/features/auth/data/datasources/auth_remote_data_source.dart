@@ -3,14 +3,15 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:my_medical_vending_machine/core/errors/exceptions.dart';
+import 'package:my_medical_vending_machine/core/services/secure_storage_service.dart';
 import 'package:my_medical_vending_machine/features/auth/data/models/user_model.dart';
 
 abstract class AuthRemoteDataSource {
-  // Future<UserModel> signIn({
-  //   required String email,
-  //   required String password,
-  //   required bool rememberMe,
-  // });
+  Future<UserModel> signIn({
+    required String email,
+    required String password,
+    required bool rememberMe,
+  });
 
   Future<UserModel> signUp({
     required String email,
@@ -33,12 +34,16 @@ abstract class AuthRemoteDataSource {
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   final FirebaseAuth _firebaseAuth;
   final FirebaseFirestore _firestore;
+  final SecureStorageService _storageService;
+   
 
   AuthRemoteDataSourceImpl({
     FirebaseAuth? firebaseAuth,
     FirebaseFirestore? firestore,
+    SecureStorageService? storageService,
   }) : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
-       _firestore = firestore ?? FirebaseFirestore.instance;
+       _firestore = firestore ?? FirebaseFirestore.instance,
+       _storageService = storageService ?? SecureStorageService();
 
   @override
   Future<UserModel> signUp({
@@ -106,6 +111,51 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       throw ServerException(message: e.toString());
     }
   }
+
+   @override
+  Future<UserModel> signIn({
+    required String email,
+    required String password,
+    required bool rememberMe,
+  }) async {
+    try {
+      final credential = await _firebaseAuth.signInWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+
+      final user = credential.user;
+      if (user == null) {
+        throw const AuthException(message: 'فشل استرجاع بيانات الحساب');
+      }
+
+      final doc = await _firestore.collection('users').doc(user.uid).get();
+      if (!doc.exists || doc.data() == null) {
+        await _firebaseAuth.signOut();
+        throw const AuthException(
+          message: 'تعذر العثور على وثيقة المستخدم في قاعدة البيانات',
+        );
+      }
+
+      final userModel = UserModel.fromMap(doc.data()!, doc.id);
+      if (!userModel.isActive) {
+        await _firebaseAuth.signOut();
+        throw const AuthException(
+          message: 'تم تجميد هذا الحساب من قِبل الإدارة، يرجى التواصل مع الدعم',
+        );
+      }
+
+      await _storageService.setRememberMe(rememberMe);
+      return userModel;
+    } on FirebaseAuthException {
+      rethrow;
+    } catch (e) {
+      if (e is AuthException) rethrow;
+      throw ServerException(message: e.toString());
+    }
+  }
+
+
 
   String _firestoreProfileErrorMessage(Object error) {
     if (error is FirebaseException) {

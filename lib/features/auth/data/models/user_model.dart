@@ -10,11 +10,11 @@ class UserModel extends UserEntity {
     required super.age,
     required super.role,
     super.isActive = true,
-    super.address = 'القاهرة، مصر',
+    super.address = "",
     super.photoUrl = '',
-    super.cardNumber = '**** **** **** 2026',
+    super.cardNumber = '',
     super.cardHolder = '',
-    super.cardExpiry = '12/28', 
+    super.cardExpiry = '', 
   });
 
   factory UserModel.fromMap(Map<String, dynamic> map, String uid) {
@@ -27,11 +27,11 @@ class UserModel extends UserEntity {
       age: (map['age'] as num?)?.toInt() ?? 18,
       role: map['role'] as String? ?? 'user',
       isActive: map['isActive'] as bool? ?? true,
-      address: map['address'] as String? ?? 'القاهرة، مصر',
+      address: map['address'] as String? ?? '',
       photoUrl: map['photoUrl'] as String? ?? '',
-      cardNumber: map['cardNumber'] as String? ?? '**** **** **** 2026',
+      cardNumber: map['cardNumber'] as String? ?? '',
       cardHolder: map['cardHolder'] as String? ?? (map['firstName'] != null ? '${map['firstName']} ${map['lastName'] ?? ''}'.trim() : ''),
-      cardExpiry: map['cardExpiry'] as String? ?? '12/28',
+      cardExpiry: map['cardExpiry'] as String? ?? '',
     );
   }
 

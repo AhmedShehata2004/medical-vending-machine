@@ -48,7 +48,26 @@ class AuthCubit extends Cubit<AuthState> {
       (user) => emit(Authenticated(user)),
     );
   }
+    
 
+  Future<void> signIn({
+    required String email,
+    required String password,
+    required bool rememberMe,
+  }) async {
+    emit(AuthLoading());
+    final result = await signInUseCase(
+      SignInParams(
+        email: email,
+        password: password,
+        rememberMe: rememberMe,
+      ),
+    );
+    result.fold(
+      (failure) => emit(AuthFailureState(failure.message)),
+      (user) => emit(Authenticated(user)),
+    );
+  }  
   
  
 
