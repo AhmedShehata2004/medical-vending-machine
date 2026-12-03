@@ -25,8 +25,8 @@ class CustomTextField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TextFormField(
-      textDirection: TextDirection.rtl,
-      textAlign: TextAlign.right,
+      // textDirection: TextDirection.rtl,
+      // textAlign: TextAlign.right,
       controller: controller,
       obscureText: obscureText,
       keyboardType: keyboardType,

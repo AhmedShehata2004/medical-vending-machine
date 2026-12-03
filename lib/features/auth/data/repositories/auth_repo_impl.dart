@@ -1,0 +1,129 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:dartz/dartz.dart';
+import 'package:flutter/foundation.dart';
+
+import 'package:my_medical_vending_machine/core/errors/exceptions.dart';
+import 'package:my_medical_vending_machine/core/errors/failure.dart';
+import 'package:my_medical_vending_machine/features/auth/data/datasources/auth_remote_data_source.dart';
+import 'package:my_medical_vending_machine/features/auth/domain/repositories/auth_repo.dart';
+
+import '../../domain/entities/user_entity.dart';
+
+class AuthRepositoryImpl implements AuthRepository {
+  final AuthRemoteDataSource remoteDataSource;
+
+  AuthRepositoryImpl({required this.remoteDataSource});
+
+  @override
+  Future<Either<Failure, UserEntity>> signUp({
+    required String email,
+    required String password,
+    required String firstName,
+    required String lastName,
+    required String phone,
+    required int age,
+  }) async {
+    try {
+      final user = await remoteDataSource.signUp(
+        email: email,
+        password: password,
+        firstName: firstName,
+        lastName: lastName,
+        phone: phone,
+        age: age,
+      );
+      return Right(user);
+    } on FirebaseAuthException catch (e) {
+      debugPrint(
+        'Firebase sign-up failed: code=${e.code}, message=${e.message}',
+      );
+      return Left(_mapFirebaseAuthException(e));
+    } on RollbackException catch (e) {
+      return Left(RollbackFailure(e.message));
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+  Failure _mapFirebaseAuthException(FirebaseAuthException e) {
+    switch (e.code) {
+      case 'user-not-found':
+      case 'wrong-password':
+      case 'invalid-credential':
+        return const UserNotFoundFailure();
+      case 'email-already-in-use':
+        return const EmailAlreadyInUseFailure();
+      case 'operation-not-allowed':
+        return const AuthFailure(
+          'التسجيل بالبريد الإلكتروني غير مفعّل في Firebase Authentication. فعّل Email/Password من إعدادات تسجيل الدخول.',
+        );
+      case 'invalid-api-key':
+      case 'app-not-authorized':
+        return const AuthFailure(
+          'إعدادات Firebase غير مطابقة للتطبيق. تحقق من ملف إعدادات Firebase والمنصة.',
+        );
+      case 'weak-password':
+        return const WeakPasswordFailure();
+      case 'user-disabled':
+        return const UserDisabledFailure();
+      case 'network-request-failed':
+        return const NetworkFailure();
+      case 'too-many-requests':
+        return const AuthFailure('محاولات متكررة خاطئة، يرجى الانتظار قليلاً');
+      case 'invalid-email':
+        return const AuthFailure('صيغة البريد الإلكتروني غير صحيحة');
+      case 'quota-exceeded':
+        return const AuthFailure(
+          'تم تجاوز الحد المسموح لمحاولات التسجيل. حاول لاحقاً.',
+        );
+      case 'popup-closed-by-user':
+        return const AuthFailure(
+          'تم إغلاق نافذة تسجيل الدخول بجوجل بواسطة المستخدم',
+        );
+      default:
+        final message = e.message;
+        if (message != null && message.isNotEmpty && message != 'Error') {
+          return AuthFailure(message);
+        }
+        return AuthFailure(
+          'تعذر إنشاء الحساب (${e.code}). راجع إعداد Firebase وحاول مجدداً.',
+        );
+    }
+  }
+
+  @override
+  Future<Either<Failure, UserEntity?>> autoLogin() {
+    // TODO: implement autoLogin
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<Either<Failure, Unit>> logout() {
+    // TODO: implement logout
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<Either<Failure, Unit>> sendPasswordResetEmail(String email) {
+    // TODO: implement sendPasswordResetEmail
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<Either<Failure, UserEntity>> signIn({
+    required String email,
+    required String password,
+    required bool rememberMe,
+  }) {
+    // TODO: implement signIn
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<Either<Failure, UserEntity>> signInWithGoogle() {
+    // TODO: implement signInWithGoogle
+    throw UnimplementedError();
+  }
+}

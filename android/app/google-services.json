@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "175427995194",
+    "project_id": "my-medical-vm",
+    "storage_bucket": "my-medical-vm.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:175427995194:android:eeba54ba77480f35861703",
+        "android_client_info": {
+          "package_name": "com.example.my_medical_vending_machine"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "175427995194-n3j21k9ennc0drji8hv4den0sdbuf8c8.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.my_medical_vending_machine",
+            "certificate_hash": "f2f6cd0f4736311527d3f866e5a49c8559974841"
+          }
+        },
+        {
+          "client_id": "175427995194-ba09bfjcb1uug2onpbhr0ps5me6hqrpa.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCz15nkNyoS-CEu495wxyH_hT1eG40byHo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "175427995194-ba09bfjcb1uug2onpbhr0ps5me6hqrpa.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "175427995194-145548ofccgi6mj05svfibcmjr7tao99.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.myMedicalVendingMachine"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

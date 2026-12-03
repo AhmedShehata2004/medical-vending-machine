@@ -1,0 +1,1 @@
+{"flutter":{"platforms":{"android":{"default":{"projectId":"my-medical-vm","appId":"1:175427995194:android:eeba54ba77480f35861703","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"my-medical-vm","configurations":{"android":"1:175427995194:android:eeba54ba77480f35861703","web":"1:175427995194:web:38f564d7a6b6218e861703"}}}}}}
