@@ -28,23 +28,21 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
-  
+  cloud_firestore: ^7.1.0
   cupertino_icons: ^1.0.8
   dartz: ^0.10.1
   device_preview: ^3.0.0
   equatable: ^3.0.0
-  firebase_core: ^5.1.0
   firebase_auth: ^7.0.1
-  cloud_firestore: ^7.1.0
-  flutter_secure_storage: ^9.0.0
-  google_sign_in: ^6.1.0
-  get_it: ^9.3.0
-  flutter_bloc: ^9.1.1
+  firebase_core: ^5.1.0
   flutter:
     sdk: flutter
+  flutter_bloc: ^9.1.1
   flutter_native_splash: ^2.4.8
-  
-  
+  flutter_secure_storage: ^9.0.0
+  get_it: ^9.3.0
+  google_sign_in: ^6.1.0
+  latlng: ^2.0.7
 
 dev_dependencies:
   flutter_launcher_icons: ^0.14.4
