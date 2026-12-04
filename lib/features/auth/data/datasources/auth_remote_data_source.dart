@@ -35,7 +35,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   final FirebaseAuth _firebaseAuth;
   final FirebaseFirestore _firestore;
   final SecureStorageService _storageService;
-  final GoogleSignIn _googleSignIn;
+  final GoogleSignIn? _googleSignIn;
    
 
   AuthRemoteDataSourceImpl({
@@ -47,7 +47,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }) : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
        _firestore = firestore ?? FirebaseFirestore.instance,
       _storageService = storageService ?? SecureStorageService(),
-      _googleSignIn = googleSignIn ?? GoogleSignIn();
+      _googleSignIn = kIsWeb ? null : (googleSignIn ?? GoogleSignIn());
 
   @override
   Future<UserModel> signUp({
@@ -198,7 +198,13 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         userCredential = await _firebaseAuth.signInWithPopup(googleProvider);
       } else {
         // Mobile Google Sign-In
-        final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+        final googleSignIn = _googleSignIn;
+        if (googleSignIn == null) {
+          throw const AuthException(
+            message: 'تسجيل الدخول عبر Google غير متاح على هذا النظام',
+          );
+        }
+        final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
         if (googleUser == null) {
           throw const AuthException(message: 'تم إلغاء تسجيل الدخول عبر Google');
         }
@@ -301,9 +307,12 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   Future<void> logout() async {
     try {
       await _firebaseAuth.signOut();
-      try {
-        await _googleSignIn.signOut();
-      } catch (_) {}
+      final googleSignIn = _googleSignIn;
+      if (googleSignIn != null) {
+        try {
+          await googleSignIn.signOut();
+        } catch (_) {}
+      }
       await _storageService.clearAll();
     } catch (e) {
       throw ServerException(message: e.toString());

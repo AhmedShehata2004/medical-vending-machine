@@ -29,6 +29,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   void initState() {
+    debugPrint('Building SplashScreen initState');
     super.initState();
 
     _controller = AnimationController(
@@ -57,6 +58,7 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   void _tryNavigate() {
+    debugPrint('Trying to navigate from SplashScreen: isAnimationDone=$_isAnimationDone, pendingAuthState=$_pendingAuthState, hasNavigated=$_hasNavigated');
     if (!mounted || _hasNavigated) return;
     if (!_isAnimationDone || _pendingAuthState == null) return;
 
@@ -99,6 +101,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    debugPrint('Building SplashScreen build method');
     return BlocListener<AuthCubit, AuthState>(
       listener: (context, state) {
         if (state is Authenticated ||

@@ -39,3 +39,15 @@ class UserDisabledFailure extends Failure {
 class RollbackFailure extends Failure {
   const RollbackFailure([super.message = 'حدث خطأ أثناء إعداد الحساب، يرجى إعادة المحاولة']);
 }
+
+class PermissionFailure extends Failure {
+  const PermissionFailure([super.message = 'ليس لديك صلاحية لتنفيذ هذا الإجراء']);
+}
+
+class ImageUploadFailure extends Failure {
+  const ImageUploadFailure([super.message = 'تعذر رفع الصورة، يرجى المحاولة مرة أخرى']);
+}
+
+class ValidationFailure extends Failure {
+  const ValidationFailure(super.message);
+}

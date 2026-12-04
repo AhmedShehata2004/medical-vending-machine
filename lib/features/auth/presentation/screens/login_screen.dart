@@ -43,6 +43,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    debugPrint('Building LoginScreen');
     return BlocConsumer<AuthCubit, AuthState>(
       listener: (context, state) {
       if (state is AuthFailureState) {
