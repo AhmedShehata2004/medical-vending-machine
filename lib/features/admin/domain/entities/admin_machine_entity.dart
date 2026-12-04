@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import 'package:latlng/latlng.dart';
+import 'package:latlong2/latlong.dart';
 
 
 class AdminMachineEntity extends Equatable {
