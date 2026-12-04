@@ -1,6 +1,14 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get_it/get_it.dart';
+
+// Core Services
+import '../services/cloudinary_image_upload_service.dart';
+import '../services/image_upload_service.dart';
+import '../services/secure_storage_service.dart';
+
+// Auth
+import 'package:my_medical_vending_machine/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:my_medical_vending_machine/features/auth/data/repositories/auth_repo_impl.dart';
 import 'package:my_medical_vending_machine/features/auth/domain/repositories/auth_repo.dart';
 import 'package:my_medical_vending_machine/features/auth/domain/usecases/auto_login_use_case.dart';
@@ -9,13 +17,26 @@ import 'package:my_medical_vending_machine/features/auth/domain/usecases/logout_
 import 'package:my_medical_vending_machine/features/auth/domain/usecases/sign_in_use_case.dart';
 import 'package:my_medical_vending_machine/features/auth/domain/usecases/sign_in_with_google_use_case.dart';
 import 'package:my_medical_vending_machine/features/auth/domain/usecases/sign_up_use_case.dart';
+import 'package:my_medical_vending_machine/features/auth/presentation/cubit/auth_cubit.dart';
 
-import '../services/secure_storage_service.dart';
-
-// Auth
-import '../../features/auth/data/datasources/auth_remote_data_source.dart';
-
-import '../../features/auth/presentation/cubit/auth_cubit.dart';
+// Admin
+import '../../features/admin/data/datasources/admin_remote_data_source.dart';
+import '../../features/admin/data/repositories/admin_inventory_repository_impl.dart';
+import '../../features/admin/data/repositories/admin_machine_repository_impl.dart';
+import '../../features/admin/data/repositories/admin_medicine_repository_impl.dart';
+import '../../features/admin/data/repositories/admin_order_repository_impl.dart';
+import '../../features/admin/domain/repositories/admin_inventory_repository.dart';
+import '../../features/admin/domain/repositories/admin_machine_repository.dart';
+import '../../features/admin/domain/repositories/admin_medicine_repository.dart';
+import '../../features/admin/domain/repositories/admin_order_repository.dart';
+import '../../features/admin/domain/usecases/admin_inventory_usecases.dart';
+import '../../features/admin/domain/usecases/admin_machine_usecases.dart';
+import '../../features/admin/domain/usecases/admin_medicine_usecases.dart';
+import '../../features/admin/domain/usecases/admin_order_usecases.dart';
+import '../../features/admin/presentation/cubit/admin_inventory_cubit.dart';
+import '../../features/admin/presentation/cubit/admin_machines_cubit.dart';
+import '../../features/admin/presentation/cubit/admin_medicine_catalog_cubit.dart';
+import '../../features/admin/presentation/cubit/admin_orders_cubit.dart';
 
 final sl = GetIt.instance;
 
@@ -26,15 +47,39 @@ Future<void> initServiceLocator() async {
 
   // Core Services
   sl.registerLazySingleton<SecureStorageService>(() => SecureStorageService());
+  sl.registerLazySingleton<ImageUploadService>(
+    () => CloudinaryImageUploadService(
+      cloudName: 'YOUR_CLOUD_NAME',
+      uploadPreset: 'YOUR_UNSIGNED_PRESET',
+    ),
+  );
 
   // Data Sources
   sl.registerLazySingleton<AuthRemoteDataSource>(
     () => AuthRemoteDataSourceImpl(firebaseAuth: sl(), firestore: sl()),
   );
+  sl.registerLazySingleton<AdminRemoteDataSource>(
+    () => AdminRemoteDataSourceImpl(firestore: sl()),
+  );
 
   // Repositories
   sl.registerLazySingleton<AuthRepository>(
     () => AuthRepositoryImpl(remoteDataSource: sl()),
+  );
+  sl.registerLazySingleton<AdminMachineRepository>(
+    () => AdminMachineRepositoryImpl(remoteDataSource: sl()),
+  );
+  sl.registerLazySingleton<AdminMedicineRepository>(
+    () => AdminMedicineRepositoryImpl(
+      remoteDataSource: sl(),
+      imageUploadService: sl(),
+    ),
+  );
+  sl.registerLazySingleton<AdminInventoryRepository>(
+    () => AdminInventoryRepositoryImpl(remoteDataSource: sl()),
+  );
+  sl.registerLazySingleton<AdminOrderRepository>(
+    () => AdminOrderRepositoryImpl(remoteDataSource: sl()),
   );
 
   // Use Cases - Auth
@@ -45,6 +90,31 @@ Future<void> initServiceLocator() async {
   sl.registerLazySingleton(() => ForgotPasswordUseCase(sl()));
   sl.registerLazySingleton(() => LogoutUseCase(sl()));
 
+  // Use Cases - Admin Machines
+  sl.registerLazySingleton(() => GetAdminMachinesUseCase(sl()));
+  sl.registerLazySingleton(() => GetMachineByIdUseCase(sl()));
+  sl.registerLazySingleton(() => CreateMachineUseCase(sl()));
+  sl.registerLazySingleton(() => UpdateMachineUseCase(sl()));
+  sl.registerLazySingleton(() => UpdateMachineStatusUseCase(sl()));
+  sl.registerLazySingleton(() => DeleteMachineUseCase(sl()));
+
+  // Use Cases - Admin Medicines
+  sl.registerLazySingleton(() => GetCentralMedicinesUseCase(sl()));
+  sl.registerLazySingleton(() => UploadMedicineImageUseCase(sl()));
+  sl.registerLazySingleton(() => AddCentralMedicineUseCase(sl()));
+  sl.registerLazySingleton(() => UpdateCentralMedicineUseCase(sl()));
+  sl.registerLazySingleton(() => DeleteCentralMedicineUseCase(sl()));
+
+  // Use Cases - Admin Inventory
+  sl.registerLazySingleton(() => GetMachineInventoryUseCase(sl()));
+  sl.registerLazySingleton(() => AssignOrUpdateInventorySlotUseCase(sl()));
+  sl.registerLazySingleton(() => RestockInventorySlotUseCase(sl()));
+  sl.registerLazySingleton(() => ClearInventorySlotUseCase(sl()));
+
+  // Use Cases - Admin Orders
+  sl.registerLazySingleton(() => GetAdminOrdersUseCase(sl()));
+  sl.registerLazySingleton(() => GetAdminOrderDetailUseCase(sl()));
+
   // Cubits / Blocs
   sl.registerFactory(
     () => AuthCubit(
@@ -54,6 +124,42 @@ Future<void> initServiceLocator() async {
       autoLoginUseCase: sl(),
       forgotPasswordUseCase: sl(),
       logoutUseCase: sl(),
+    ),
+  );
+
+  sl.registerFactory(
+    () => AdminMachinesCubit(
+      getAdminMachinesUseCase: sl(),
+      createMachineUseCase: sl(),
+      updateMachineUseCase: sl(),
+      updateMachineStatusUseCase: sl(),
+      deleteMachineUseCase: sl(),
+    ),
+  );
+
+  sl.registerFactory(
+    () => AdminMedicineCatalogCubit(
+      getCentralMedicinesUseCase: sl(),
+      uploadMedicineImageUseCase: sl(),
+      addCentralMedicineUseCase: sl(),
+      updateCentralMedicineUseCase: sl(),
+      deleteCentralMedicineUseCase: sl(),
+    ),
+  );
+
+  sl.registerFactory(
+    () => AdminInventoryCubit(
+      getMachineInventoryUseCase: sl(),
+      assignOrUpdateInventorySlotUseCase: sl(),
+      restockInventorySlotUseCase: sl(),
+      clearInventorySlotUseCase: sl(),
+    ),
+  );
+
+  sl.registerFactory(
+    () => AdminOrdersCubit(
+      getAdminOrdersUseCase: sl(),
+      getAdminOrderDetailUseCase: sl(),
     ),
   );
 }
