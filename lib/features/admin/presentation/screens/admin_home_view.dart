@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:my_medical_vending_machine/core/routing/app_router.dart';
+import 'package:my_medical_vending_machine/core/routing/app_routes.dart';
 import 'package:my_medical_vending_machine/features/admin/presentation/widgets/admin_catalog_tab.dart';
-import 'package:my_medical_vending_machine/features/auth/presentation/screens/login_screen.dart';
 
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -18,7 +20,6 @@ import '../cubit/admin_orders_state.dart';
 import '../widgets/admin_floating_navbar.dart';
 import '../widgets/admin_header_bar.dart';
 import 'admin_machines_tab.dart';
-import 'admin_matrix_view.dart';
 import 'admin_orders_tab.dart';
 
 class AdminHomeView extends StatefulWidget {
@@ -151,14 +152,12 @@ class _AdminHomeViewState extends State<AdminHomeView> {
           adminId: adminId,
           searchQuery: _searchQuery,
           onOpenMatrix: (machine) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => AdminMatrixView(
-                  machine: machine,
-                  adminId: adminId,
-                  catalog: catalog,
-                ),
+            context.push(
+              AppRoutes.adminMatrix,
+              extra: AdminMatrixRouteArgs(
+                machine: machine,
+                adminId: adminId,
+                catalog: catalog,
               ),
             );
           },
@@ -207,11 +206,7 @@ class _AdminHomeViewState extends State<AdminHomeView> {
             child: OutlinedButton.icon(
               onPressed: () {
                 context.read<AuthCubit>().logout();
-                Navigator.pushAndRemoveUntil(
-                  context,
-                  MaterialPageRoute(builder: (_) => const LoginScreen()),
-                  (_) => false,
-                );
+                context.go(AppRoutes.login);
               },
               icon: const Icon(Icons.logout_rounded, color: AppTheme.dangerRed),
               label: const Text(

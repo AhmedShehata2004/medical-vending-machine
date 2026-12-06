@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/cubit/auth_states.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/widgets/custom_button.dart';
@@ -126,7 +127,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
               ],
             ),
           );
-          if (context.mounted) Navigator.of(context).pop();
+          if (context.mounted) context.pop();
         }
       },
       builder: (context, state) {

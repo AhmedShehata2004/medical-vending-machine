@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:my_medical_vending_machine/core/constants/app_assets.dart';
-import 'package:my_medical_vending_machine/features/admin/presentation/screens/admin_home_view.dart';
+import 'package:my_medical_vending_machine/core/routing/app_router.dart';
+import 'package:my_medical_vending_machine/core/routing/app_routes.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/cubit/auth_states.dart';
-import 'package:my_medical_vending_machine/features/auth/presentation/screens/forgot_password_screen.dart';
-import 'package:my_medical_vending_machine/features/auth/presentation/screens/home_placeholder_view.dart';
-import 'package:my_medical_vending_machine/features/auth/presentation/screens/sign_up_screen.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/widgets/custom_button.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/widgets/custom_text_field.dart';
 
@@ -56,26 +55,17 @@ class _LoginScreenState extends State<LoginScreen> {
           );
         } else if (state is Authenticated) {
           if (state.user.isAdmin) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (_) => AdminHomeView(admin: state.user),
-              ),
-            );
+            context.go(AppRoutes.adminHome, extra: state.user);
           } else {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (_) => HomePlaceholderView(user: state.user),
-              ),
+            context.go(
+              AppRoutes.userHome,
+              extra: UserHomeRouteArgs(user: state.user),
             );
           }
         } else if (state is GuestModeActive) {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder: (_) => const HomePlaceholderView(isGuest: true),
-            ),
+          context.go(
+            AppRoutes.userHome,
+            extra: const UserHomeRouteArgs(isGuest: true),
           );
         }
       },
@@ -175,13 +165,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               children: [
                                 TextButton(
                                   onPressed: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) =>
-                                            const ForgotPasswordScreen(),
-                                      ),
-                                    );
+                                    context.push(AppRoutes.forgotPassword);
                                   },
                                   child: const Text(
                                     'نسيت كلمة المرور؟',
@@ -317,12 +301,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             const Text('ليس لديك حساب بعد؟'),
                             TextButton(
                               onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => const SignUpScreen(),
-                                  ),
-                                );
+                                context.push(AppRoutes.signUp);
                               },
                               child: const Text(
                                 'إنشاء حساب جديد',

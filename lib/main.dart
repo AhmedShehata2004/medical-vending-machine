@@ -3,9 +3,9 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
+import 'package:my_medical_vending_machine/core/routing/app_router.dart';
 import 'package:my_medical_vending_machine/core/widgets/offline_banner.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/cubit/auth_cubit.dart';
-import 'package:my_medical_vending_machine/features/auth/presentation/screens/splash_screen.dart';
 import 'package:my_medical_vending_machine/firebase_options.dart';
 
 import 'core/di/injection_container.dart' as di;
@@ -48,7 +48,8 @@ class _MyAppState extends State<MyApp> {
     debugPrint('Building MyApp');
     return MultiBlocProvider(
       providers: [BlocProvider<AuthCubit>(create: (_) => di.sl<AuthCubit>())],
-      child: MaterialApp(
+      child: MaterialApp.router(
+        routerConfig: AppRouter.router,
         builder: (context, child) => OfflineBannerWrapper(child: child!),
         title: 'Medical Vending Machine',
         debugShowCheckedModeBanner: false,
@@ -56,7 +57,6 @@ class _MyAppState extends State<MyApp> {
           colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF185941)),
           useMaterial3: true,
         ),
-        home: const SplashScreen(),
       ),
     );
   }

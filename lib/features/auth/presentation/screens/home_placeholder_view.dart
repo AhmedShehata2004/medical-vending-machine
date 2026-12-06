@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:my_medical_vending_machine/core/routing/app_routes.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/cubit/auth_states.dart';
-import 'package:my_medical_vending_machine/features/auth/presentation/screens/login_screen.dart';
 import '../../domain/entities/user_entity.dart';
 import '../cubit/auth_cubit.dart';
 
@@ -20,11 +21,7 @@ class HomePlaceholderView extends StatelessWidget {
     return BlocListener<AuthCubit, AuthState>(
       listener: (context, state) {
         if (state is Unauthenticated) {
-          Navigator.pushAndRemoveUntil(
-            context,
-            MaterialPageRoute(builder: (_) => const LoginScreen()),
-            (route) => false,
-          );
+          context.go(AppRoutes.login);
         }
       },
       child: Scaffold(
@@ -38,11 +35,7 @@ class HomePlaceholderView extends StatelessWidget {
               icon: const Icon(Icons.logout),
               onPressed: () {
                 if (isGuest) {
-                  Navigator.pushAndRemoveUntil(
-                    context,
-                    MaterialPageRoute(builder: (_) => const LoginScreen()),
-                    (route) => false,
-                  );
+                  context.go(AppRoutes.login);
                 } else {
                   context.read<AuthCubit>().logout();
                 }

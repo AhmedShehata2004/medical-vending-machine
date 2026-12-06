@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:my_medical_vending_machine/core/constants/app_assets.dart';
 import 'package:my_medical_vending_machine/core/constants/app_colors.dart';
 import 'package:my_medical_vending_machine/core/constants/app_strings.dart';
 import 'package:my_medical_vending_machine/core/constants/app_styles.dart';
-import 'package:my_medical_vending_machine/features/admin/presentation/screens/admin_home_view.dart';
+import 'package:my_medical_vending_machine/core/routing/app_router.dart';
+import 'package:my_medical_vending_machine/core/routing/app_routes.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/cubit/auth_states.dart';
-import 'package:my_medical_vending_machine/features/auth/presentation/screens/home_placeholder_view.dart';
-import 'package:my_medical_vending_machine/features/auth/presentation/screens/login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -67,29 +67,20 @@ class _SplashScreenState extends State<SplashScreen>
     if (_pendingAuthState is Authenticated) {
       final user = (_pendingAuthState as Authenticated).user;
       if (user.isAdmin) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) =>  AdminHomeView(admin: user)),
+        context.go(AppRoutes.adminHome, extra: user);
+      } else {
+        context.go(
+          AppRoutes.userHome,
+          extra: UserHomeRouteArgs(user: user),
         );
       }
-        else  {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (_) => HomePlaceholderView(user: user)),
-          );
-        }
-      }
-     
-    else if (_pendingAuthState is GuestModeActive) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const HomePlaceholderView(isGuest: true)),
+    } else if (_pendingAuthState is GuestModeActive) {
+      context.go(
+        AppRoutes.userHome,
+        extra: const UserHomeRouteArgs(isGuest: true),
       );
     } else if (_pendingAuthState is Unauthenticated) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-      );
+      context.go(AppRoutes.login);
     }
   }
 

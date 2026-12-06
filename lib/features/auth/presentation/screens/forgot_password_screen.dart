@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/cubit/auth_states.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/widgets/custom_button.dart';
@@ -47,8 +48,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         actions: [
           TextButton(
             onPressed: () {
-              Navigator.pop(context); // Close dialog
-              Navigator.pop(context); // Back to Login
+              Navigator.of(context).pop(); // Close dialog
+              context.pop(); // Back to Login
             },
             child: const Text('العودة لتسجيل الدخول', style: TextStyle(color: Color(0xFF1B5E20), fontWeight: FontWeight.bold)),
           ),
