@@ -24,7 +24,10 @@ class AdminMedicineRepositoryImpl implements AdminMedicineRepository {
 
   @override
   Future<Either<Failure, List<AdminMedicineEntity>>> getAllMedicines() async {
-    return _guard(() => remoteDataSource.getAllMedicines());
+    return _guard(
+      () => remoteDataSource.getAllMedicines(),
+      requireInternet: false,
+    );
   }
 
   @override
@@ -79,8 +82,11 @@ class AdminMedicineRepositoryImpl implements AdminMedicineRepository {
     });
   }
 
-   Future<Either<Failure, T>> _guard<T>(Future<T> Function() action) async {
-    if (!await sl<NetworkInfo>().isConnected) {
+  Future<Either<Failure, T>> _guard<T>(
+    Future<T> Function() action, {
+    bool requireInternet = true,
+  }) async {
+    if (requireInternet && !await sl<NetworkInfo>().isConnected) {
       return const Left(NetworkFailure());
     }
     try {

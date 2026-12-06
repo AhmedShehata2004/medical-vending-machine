@@ -21,7 +21,10 @@ class AdminMachineRepositoryImpl implements AdminMachineRepository {
   Future<Either<Failure, List<AdminMachineEntity>>> getAdminMachines(
     String adminId,
   ) async {
-    return _guard(() => remoteDataSource.getAdminMachines(adminId));
+    return _guard(
+      () => remoteDataSource.getAdminMachines(adminId),
+      requireInternet: false,
+    );
   }
 
   @override
@@ -29,7 +32,10 @@ class AdminMachineRepositoryImpl implements AdminMachineRepository {
     required String machineId,
     required String adminId,
   }) async {
-    return _guard(() => remoteDataSource.getMachineById(machineId, adminId));
+    return _guard(
+      () => remoteDataSource.getMachineById(machineId, adminId),
+      requireInternet: false,
+    );
   }
 
   @override
@@ -86,8 +92,11 @@ class AdminMachineRepositoryImpl implements AdminMachineRepository {
     });
   }
 
-  Future<Either<Failure, T>> _guard<T>(Future<T> Function() action) async {
-    if (!await sl<NetworkInfo>().isConnected) {
+  Future<Either<Failure, T>> _guard<T>(
+    Future<T> Function() action, {
+    bool requireInternet = true,
+  }) async {
+    if (requireInternet && !await sl<NetworkInfo>().isConnected) {
       return const Left(NetworkFailure());
     }
     try {

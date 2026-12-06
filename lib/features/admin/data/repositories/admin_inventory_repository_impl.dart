@@ -27,6 +27,7 @@ class AdminInventoryRepositoryImpl implements AdminInventoryRepository {
         machineId: machineId,
         adminId: adminId,
       ),
+      requireInternet: false,
     );
   }
 
@@ -77,8 +78,11 @@ class AdminInventoryRepositoryImpl implements AdminInventoryRepository {
     });
   }
 
-   Future<Either<Failure, T>> _guard<T>(Future<T> Function() action) async {
-    if (!await sl<NetworkInfo>().isConnected) {
+  Future<Either<Failure, T>> _guard<T>(
+    Future<T> Function() action, {
+    bool requireInternet = true,
+  }) async {
+    if (requireInternet && !await sl<NetworkInfo>().isConnected) {
       return const Left(NetworkFailure());
     }
     try {

@@ -28,6 +28,7 @@ class AdminOrderRepositoryImpl implements AdminOrderRepository {
         machineId: machineId,
         dispenseStatus: dispenseStatus,
       ),
+      requireInternet: false,
     );
   }
 
@@ -41,11 +42,15 @@ class AdminOrderRepositoryImpl implements AdminOrderRepository {
         orderId: orderId,
         adminId: adminId,
       ),
+      requireInternet: false,
     );
   }
 
-   Future<Either<Failure, T>> _guard<T>(Future<T> Function() action) async {
-    if (!await sl<NetworkInfo>().isConnected) {
+  Future<Either<Failure, T>> _guard<T>(
+    Future<T> Function() action, {
+    bool requireInternet = true,
+  }) async {
+    if (requireInternet && !await sl<NetworkInfo>().isConnected) {
       return const Left(NetworkFailure());
     }
     try {

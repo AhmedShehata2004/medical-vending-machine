@@ -46,6 +46,7 @@ dependencies:
   geolocator: ^14.0.2
   get_it: ^9.3.0
   google_sign_in: ^6.1.0
+  http: ^1.6.0
   image_picker: ^1.2.4
   latlong2: ^0.10.1
   url_launcher: ^6.3.3

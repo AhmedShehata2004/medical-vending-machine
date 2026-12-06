@@ -272,16 +272,30 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         return null;
       }
 
-      final currentUser = _firebaseAuth.currentUser;
+      User? currentUser = _firebaseAuth.currentUser;
+      if (currentUser == null) {
+        try {
+          currentUser = await _firebaseAuth
+              .authStateChanges()
+              .first
+              .timeout(const Duration(seconds: 2));
+        } catch (_) {
+          currentUser = null;
+        }
+      }
       if (currentUser == null) {
         return null;
       }
 
       try {
-        await currentUser.reload();
+        await currentUser.reload().timeout(const Duration(seconds: 3));
+      } on FirebaseAuthException catch (e) {
+        if (e.code == 'user-disabled' || e.code == 'user-not-found') {
+          await _firebaseAuth.signOut();
+          return null;
+        }
       } catch (_) {
-        await _firebaseAuth.signOut();
-        return null;
+        // Offline or slow network: keep cached session and read user from Firestore cache
       }
 
       final doc = await _firestore.collection('users').doc(currentUser.uid).get();
