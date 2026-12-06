@@ -41,7 +41,7 @@ class _AdminHomeViewState extends State<AdminHomeView> {
     return MultiBlocProvider(
       providers: [
         BlocProvider(
-          create: (_) => sl<AdminMachinesCubit>()..loadMachines(adminId),
+          create: (_) => sl<AdminMachinesCubit>()..watchMachines(adminId),
         ),
         BlocProvider(
           create: (_) => sl<AdminMedicineCatalogCubit>()..loadCatalog(),

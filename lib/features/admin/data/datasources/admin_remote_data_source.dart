@@ -8,6 +8,7 @@ import '../models/admin_order_model.dart';
 import '../models/machine_inventory_slot_model.dart';
 
 abstract class AdminRemoteDataSource {
+  Stream<List<AdminMachineModel>> watchAdminMachines(String adminId);
   Future<List<AdminMachineModel>> getAdminMachines(String adminId);
   Future<AdminMachineModel> getMachineById(String machineId, String adminId);
   Future<AdminMachineModel> createMachine(AdminMachineModel machine);
@@ -124,6 +125,24 @@ class AdminRemoteDataSourceImpl implements AdminRemoteDataSource {
     if (!MachineInventorySlotEntity.allSlotIds.contains(slotId)) {
       throw ValidationException(message: 'رقم الخانة غير صالح: $slotId');
     }
+  }
+
+  @override
+  Stream<List<AdminMachineModel>> watchAdminMachines(String adminId) {
+    return _machinesRef
+        .where('adminId', isEqualTo: adminId)
+        .snapshots()
+        .map((snapshot) {
+      final machines = snapshot.docs
+          .map(AdminMachineModel.fromFirestore)
+          .toList();
+      machines.sort((a, b) {
+        final aDate = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final bDate = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return bDate.compareTo(aDate);
+      });
+      return machines;
+    });
   }
 
   @override

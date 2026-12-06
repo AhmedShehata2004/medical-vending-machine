@@ -81,9 +81,9 @@ class _LoginScreenState extends State<LoginScreen> {
       },
       builder: (context, state) {
         final isLoading = state is AuthLoading;
-        return SafeArea(
-          child: Scaffold(
-            body: SingleChildScrollView(
+        return Scaffold(
+          body: SafeArea(
+            child: SingleChildScrollView(
               child: Center(
                 child: Form(
                   key: _formKey,
@@ -150,11 +150,20 @@ class _LoginScreenState extends State<LoginScreen> {
                           label: 'كلمة المرور',
                           keyboardType: TextInputType.visiblePassword,
                           suffixIcon: Icons.lock_outline,
-
                           obscureText: _obscurePassword,
-                          prefixIcon: _obscurePassword
-                              ? Icon(Icons.visibility_off)
-                              : Icon(Icons.visibility),
+                          prefixIcon: IconButton(
+                            icon: Icon(
+                              _obscurePassword
+                                  ? Icons.visibility_off
+                                  : Icons.visibility,
+                              color: Colors.grey,
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                _obscurePassword = !_obscurePassword;
+                              });
+                            },
+                          ),
                           // validator: AppValidators.validatePassword,
                         ),
                         const SizedBox(height: 8),

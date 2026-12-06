@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/entities/admin_machine_entity.dart';
 import '../../domain/usecases/admin_machine_usecases.dart';
@@ -9,6 +10,8 @@ class AdminMachinesCubit extends Cubit<AdminMachinesState> {
   final UpdateMachineUseCase updateMachineUseCase;
   final UpdateMachineStatusUseCase updateMachineStatusUseCase;
   final DeleteMachineUseCase deleteMachineUseCase;
+
+  StreamSubscription<List<AdminMachineEntity>>? _machinesSubscription;
 
   AdminMachinesCubit({
     required this.getAdminMachinesUseCase,
@@ -25,6 +28,32 @@ class AdminMachinesCubit extends Cubit<AdminMachinesState> {
     if (current is AdminMachineActionSuccess) return current.machines;
     if (current is AdminMachinesError) return current.machines;
     return const [];
+  }
+
+  void watchMachines(String adminId) {
+    _machinesSubscription?.cancel();
+    emit(const AdminMachinesLoading());
+    _machinesSubscription = getAdminMachinesUseCase.repository
+        .watchAdminMachines(adminId)
+        .listen(
+      (machines) {
+        if (!isClosed) emit(AdminMachinesLoaded(machines: machines));
+      },
+      onError: (error) {
+        if (!isClosed) {
+          emit(AdminMachinesError(
+            message: 'تعذر مزامنة الماكينات: $error',
+            machines: _currentMachines,
+          ));
+        }
+      },
+    );
+  }
+
+  @override
+  Future<void> close() {
+    _machinesSubscription?.cancel();
+    return super.close();
   }
 
   Future<void> loadMachines(String adminId) async {

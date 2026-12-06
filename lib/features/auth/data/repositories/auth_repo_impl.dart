@@ -1,8 +1,13 @@
+import 'dart:io';
+
 import 'package:dartz/dartz.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:my_medical_vending_machine/core/di/injection_container.dart';
 import 'package:my_medical_vending_machine/core/errors/exceptions.dart';
 import 'package:my_medical_vending_machine/core/errors/failure.dart';
+import 'package:my_medical_vending_machine/core/network/network_info.dart';
 import 'package:my_medical_vending_machine/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:my_medical_vending_machine/features/auth/domain/repositories/auth_repo.dart';
 
@@ -87,17 +92,37 @@ class AuthRepositoryImpl implements AuthRepository {
 
 @override
   Future<Either<Failure, UserEntity>> signInWithGoogle() async {
+    if (!await sl<NetworkInfo>().isConnected) {
+      return const Left(NetworkFailure());
+    }
     try {
       final user = await remoteDataSource.signInWithGoogle();
       return Right(user);
+    } on SocketException {
+      return const Left(NetworkFailure());
+    } on PlatformException catch (e) {
+      if (e.code == 'network_error' ||
+          (e.message?.contains('7:') ?? false) ||
+          (e.message?.toLowerCase().contains('network') ?? false)) {
+        return const Left(NetworkFailure());
+      }
+      return Left(AuthFailure(e.message ?? 'تعذر تسجيل الدخول عبر Google'));
     } on FirebaseAuthException catch (e) {
       return Left(_mapFirebaseAuthException(e));
     } on AuthException catch (e) {
       return Left(AuthFailure(e.message));
     } on ServerException catch (e) {
+      if (e.message.toLowerCase().contains('network') ||
+          e.message.contains('7:')) {
+        return const Left(NetworkFailure());
+      }
       return Left(ServerFailure(e.message));
     } catch (e) {
-      return Left(ServerFailure(e.toString()));
+      final msg = e.toString().toLowerCase();
+      if (msg.contains('network') || msg.contains('socket') || msg.contains('7:')) {
+        return const Left(NetworkFailure());
+      }
+      return Left(ServerFailure('تعذر تسجيل الدخول عبر Google، حاول مرة أخرى'));
     }
   }
  

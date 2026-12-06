@@ -185,12 +185,14 @@ class _AdminMachineFormSheetState extends State<AdminMachineFormSheet> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'حدد موقع الماكينة على الخريطة (OSM):',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.primaryDark,
+                    const Expanded(
+                      child: Text(
+                        'حدد موقع الماكينة على الخريطة (OSM):',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.primaryDark,
+                        ),
                       ),
                     ),
                     TextButton.icon(

@@ -18,6 +18,11 @@ class AdminMachineRepositoryImpl implements AdminMachineRepository {
   AdminMachineRepositoryImpl({required this.remoteDataSource});
 
   @override
+  Stream<List<AdminMachineEntity>> watchAdminMachines(String adminId) {
+    return remoteDataSource.watchAdminMachines(adminId);
+  }
+
+  @override
   Future<Either<Failure, List<AdminMachineEntity>>> getAdminMachines(
     String adminId,
   ) async {

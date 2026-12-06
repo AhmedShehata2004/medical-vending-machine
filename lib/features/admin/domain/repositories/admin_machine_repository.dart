@@ -3,6 +3,8 @@ import 'package:my_medical_vending_machine/core/errors/failure.dart';
 import '../entities/admin_machine_entity.dart';
 
 abstract class AdminMachineRepository {
+  Stream<List<AdminMachineEntity>> watchAdminMachines(String adminId);
+
   Future<Either<Failure, List<AdminMachineEntity>>> getAdminMachines(
     String adminId,
   );
