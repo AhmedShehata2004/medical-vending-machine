@@ -1,3 +1,4 @@
 {
-    "cmake.sourceDirectory": "E:/Computer Science/my_medical_vending_machine/windows"
+    "cmake.sourceDirectory": "E:/Computer Science/my_medical_vending_machine/windows",
+    "debug.toolBarLocation": "floating"
 }

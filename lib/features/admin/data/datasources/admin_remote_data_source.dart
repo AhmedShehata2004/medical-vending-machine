@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../../../../core/errors/exceptions.dart';
 import '../../domain/entities/machine_inventory_slot_entity.dart';
 import '../models/admin_machine_model.dart';
@@ -105,22 +106,18 @@ class AdminRemoteDataSourceImpl implements AdminRemoteDataSource {
     return machine;
   }
 
-  void _validateImageUrl(String imageUrl) {
+  String _sanitizeImageUrl(String imageUrl) {
     final trimmed = imageUrl.trim();
-    if (trimmed.isEmpty) return;
-
-    if (trimmed.startsWith('data:image')) {
-      throw const ValidationException(
-        message: 'لا يُسمح بحفظ صور Base64، يرجى رفع الصورة أولاً',
-      );
-    }
+    if (trimmed.isEmpty) return '';
+    if (trimmed.startsWith('data:image')) return '';
 
     final uri = Uri.tryParse(trimmed);
-    if (uri == null || uri.scheme != 'https') {
+    if (uri == null || (uri.scheme != 'https' && uri.scheme != 'http')) {
       throw const ValidationException(
-        message: 'رابط الصورة يجب أن يكون رابط https صالح',
+        message: 'رابط الصورة يجب أن يكون رابط إنترنت صالح (https)',
       );
     }
+    return trimmed;
   }
 
   void _validateSlotId(String slotId) {
@@ -248,10 +245,9 @@ class AdminRemoteDataSourceImpl implements AdminRemoteDataSource {
     if (medicine.defaultPrice < 0) {
       throw const ValidationException(message: 'السعر لا يمكن أن يكون سالباً');
     }
-    _validateImageUrl(medicine.imageUrl);
-
+    final cleanUrl = _sanitizeImageUrl(medicine.imageUrl);
     final enforcedModel = AdminMedicineModel.fromEntity(
-      medicine.copyWith(createdByAdminId: currentAdminId),
+      medicine.copyWith(createdByAdminId: currentAdminId, imageUrl: cleanUrl),
     );
 
     final docRef = _medicinesRef.doc(enforcedModel.medicineId);
@@ -280,9 +276,11 @@ class AdminRemoteDataSourceImpl implements AdminRemoteDataSource {
     if (medicine.defaultPrice < 0) {
       throw const ValidationException(message: 'السعر لا يمكن أن يكون سالباً');
     }
-    _validateImageUrl(medicine.imageUrl);
-
-    await docRef.update(medicine.toUpdateMap());
+    final cleanUrl = _sanitizeImageUrl(medicine.imageUrl);
+    final cleanModel = AdminMedicineModel.fromEntity(
+      medicine.copyWith(imageUrl: cleanUrl),
+    );
+    await docRef.update(cleanModel.toUpdateMap());
     final updated = await docRef.get();
     return AdminMedicineModel.fromFirestore(updated);
   }
@@ -335,30 +333,35 @@ class AdminRemoteDataSourceImpl implements AdminRemoteDataSource {
     }).toList();
   }
 
-  @override
+   @override
   Future<MachineInventorySlotModel> assignOrUpdateSlot({
     required String adminId,
     required MachineInventorySlotModel slot,
   }) async {
     await _verifyMachineOwnership(slot.machineId, adminId);
     _validateSlotId(slot.slotId);
-    _validateImageUrl(slot.imageUrl);
 
     if (slot.price < 0) {
       throw const ValidationException(message: 'السعر لا يمكن أن يكون سالباً');
     }
-    if (slot.maxCapacity <= 0 || slot.stock < 0 || slot.stock > slot.maxCapacity) {
+    if (slot.maxCapacity <= 0 ||
+        slot.stock < 0 ||
+        slot.stock > slot.maxCapacity) {
       throw const ValidationException(
         message: 'الكمية يجب أن تكون بين 0 والحد الأقصى للخانة',
       );
     }
 
+    final cleanUrl = _sanitizeImageUrl(slot.imageUrl);
+    final cleanSlot = MachineInventorySlotModel.fromEntity(
+      slot.copyWith(imageUrl: cleanUrl),
+    );
+
     final docRef = _inventoryRef(slot.machineId).doc(slot.slotId);
-    await docRef.set(slot.toMap());
+    await docRef.set(cleanSlot.toMap());
     final saved = await docRef.get();
     return MachineInventorySlotModel.fromFirestore(saved, slot.machineId);
   }
-
   @override
   Future<void> restockSlot({
     required String machineId,
@@ -372,7 +375,9 @@ class AdminRemoteDataSourceImpl implements AdminRemoteDataSource {
     final docRef = _inventoryRef(machineId).doc(slotId);
     final doc = await docRef.get();
     if (!doc.exists) {
-      throw const ServerException(message: 'هذه الخانة فارغة ولا تحتوي على دواء');
+      throw const ServerException(
+        message: 'هذه الخانة فارغة ولا تحتوي على دواء',
+      );
     }
 
     final existing = MachineInventorySlotModel.fromFirestore(doc, machineId);
@@ -441,9 +446,7 @@ class AdminRemoteDataSourceImpl implements AdminRemoteDataSource {
 
     final order = AdminOrderModel.fromFirestore(doc);
     if (order.adminId != adminId) {
-      throw const PermissionException(
-        message: 'لا تملك صلاحية عرض هذا الطلب',
-      );
+      throw const PermissionException(message: 'لا تملك صلاحية عرض هذا الطلب');
     }
     return order;
   }

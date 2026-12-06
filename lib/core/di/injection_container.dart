@@ -49,8 +49,8 @@ Future<void> initServiceLocator() async {
   sl.registerLazySingleton<SecureStorageService>(() => SecureStorageService());
   sl.registerLazySingleton<ImageUploadService>(
     () => CloudinaryImageUploadService(
-      cloudName: 'YOUR_CLOUD_NAME',
-      uploadPreset: 'YOUR_UNSIGNED_PRESET',
+      cloudName: 't0p106ls',
+      uploadPreset: 'medicines-unsigned',
     ),
   );
 

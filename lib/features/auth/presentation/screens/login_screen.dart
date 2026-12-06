@@ -4,7 +4,6 @@ import 'package:my_medical_vending_machine/core/constants/app_assets.dart';
 import 'package:my_medical_vending_machine/features/admin/presentation/screens/admin_home_view.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/cubit/auth_states.dart';
-import 'package:my_medical_vending_machine/features/auth/presentation/screens/admin_placeholder_view.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/screens/forgot_password_screen.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/screens/home_placeholder_view.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/screens/sign_up_screen.dart';

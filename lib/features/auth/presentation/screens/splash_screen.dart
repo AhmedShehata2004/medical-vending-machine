@@ -4,9 +4,9 @@ import 'package:my_medical_vending_machine/core/constants/app_assets.dart';
 import 'package:my_medical_vending_machine/core/constants/app_colors.dart';
 import 'package:my_medical_vending_machine/core/constants/app_strings.dart';
 import 'package:my_medical_vending_machine/core/constants/app_styles.dart';
+import 'package:my_medical_vending_machine/features/admin/presentation/screens/admin_home_view.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/cubit/auth_states.dart';
-import 'package:my_medical_vending_machine/features/auth/presentation/screens/admin_placeholder_view.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/screens/home_placeholder_view.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/screens/login_screen.dart';
 
@@ -69,7 +69,7 @@ class _SplashScreenState extends State<SplashScreen>
       if (user.isAdmin) {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (_) =>  AdminPlaceholderView(admin: user)),
+          MaterialPageRoute(builder: (_) =>  AdminHomeView(admin: user)),
         );
       }
         else  {

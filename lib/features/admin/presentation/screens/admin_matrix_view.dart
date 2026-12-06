@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_medicine_image.dart';
@@ -25,8 +26,9 @@ class AdminMatrixView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => sl<AdminInventoryCubit>()
-        ..loadInventory(machineId: machine.machineId, adminId: adminId),
+      create: (_) =>
+          sl<AdminInventoryCubit>()
+            ..loadInventory(machineId: machine.machineId, adminId: adminId),
       child: Directionality(
         textDirection: TextDirection.rtl,
         child: Scaffold(
@@ -75,14 +77,17 @@ class AdminMatrixView extends StatelessWidget {
             builder: (context, state) {
               if (state is AdminInventoryLoading) {
                 return const Center(
-                  child: CircularProgressIndicator(color: AppTheme.primaryGreen),
+                  child: CircularProgressIndicator(
+                    color: AppTheme.primaryGreen,
+                  ),
                 );
               }
 
               final slots = _extractSlots(state);
               final assignedCount = slots.where((s) => s.isAssigned).length;
-              final lowStockCount =
-                  slots.where((s) => s.isAssigned && s.isLowStock).length;
+              final lowStockCount = slots
+                  .where((s) => s.isAssigned && s.isLowStock)
+                  .length;
 
               return Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
@@ -141,17 +146,18 @@ class AdminMatrixView extends StatelessWidget {
                       child: GridView.builder(
                         gridDelegate:
                             const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 5,
-                          crossAxisSpacing: 8,
-                          mainAxisSpacing: 8,
-                          childAspectRatio: 0.72,
-                        ),
+                              crossAxisCount: 5,
+                              crossAxisSpacing: 8,
+                              mainAxisSpacing: 8,
+                              childAspectRatio: 0.72,
+                            ),
                         itemCount: slots.length,
                         itemBuilder: (context, index) {
                           final slot = slots[index];
+                          final resolvedSlot = _resolveLatestImage(slot);
                           return _SlotTile(
-                            slot: slot,
-                            onTap: () => _openSlotEditor(context, slot),
+                            slot: resolvedSlot,
+                            onTap: () => _openSlotEditor(context, resolvedSlot),
                           );
                         },
                       ),
@@ -164,6 +170,19 @@ class AdminMatrixView extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  MachineInventorySlotEntity _resolveLatestImage(
+    MachineInventorySlotEntity slot,
+  ) {
+    if (!slot.isAssigned || slot.imageUrl.startsWith('http')) return slot;
+    for (final med in catalog) {
+      if (med.medicineId == slot.medicineId &&
+          med.imageUrl.startsWith('http')) {
+        return slot.copyWith(imageUrl: med.imageUrl);
+      }
+    }
+    return slot;
   }
 
   List<MachineInventorySlotEntity> _extractSlots(AdminInventoryState state) {

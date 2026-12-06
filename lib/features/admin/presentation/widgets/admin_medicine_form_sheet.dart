@@ -59,7 +59,10 @@ class _AdminMedicineFormSheetState extends State<AdminMedicineFormSheet> {
     _priceCtrl = TextEditingController(
       text: existing != null ? existing.defaultPrice.toStringAsFixed(0) : '',
     );
-    _imageUrlCtrl = TextEditingController(text: existing?.imageUrl ?? '');
+    final initialImage = existing?.imageUrl ?? '';
+    _imageUrlCtrl = TextEditingController(
+      text: initialImage.startsWith('data:image') ? '' : initialImage,
+    );
 
     _selectedCategory =
         existing != null && _categories.contains(existing.category)
@@ -138,6 +141,15 @@ class _AdminMedicineFormSheetState extends State<AdminMedicineFormSheet> {
             const SnackBar(
               content: Text('تم رفع الصورة بنجاح وحفظ الرابط'),
               backgroundColor: AppTheme.primaryGreen,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+        else if (state is AdminCatalogError) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.message),
+              backgroundColor: AppTheme.dangerRed,
               behavior: SnackBarBehavior.floating,
             ),
           );
