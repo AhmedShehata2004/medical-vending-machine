@@ -27,3 +27,40 @@ class ValidationException implements Exception {
   final String message;
   const ValidationException({required this.message});
 }
+
+class InsufficientStockException implements Exception {
+  final String slotId;
+  final String medicineName;
+  final int availableStock;
+  final String message;
+
+  const InsufficientStockException({
+    required this.slotId,
+    required this.medicineName,
+    required this.availableStock,
+    required this.message,
+  });
+}
+
+class PriceChangedException implements Exception {
+  final String slotId;
+  final String medicineName;
+  final double oldPrice;
+  final double newPrice;
+  final String message;
+
+  const PriceChangedException({
+    required this.slotId,
+    required this.medicineName,
+    required this.oldPrice,
+    required this.newPrice,
+    required this.message,
+  });
+}
+
+class MachineUnavailableException implements Exception {
+  final String message;
+  const MachineUnavailableException({
+    this.message = 'هذه الماكينة تحت الصيانة أو غير متاحة حالياً',
+  });
+}

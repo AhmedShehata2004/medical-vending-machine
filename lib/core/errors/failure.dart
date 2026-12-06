@@ -51,3 +51,43 @@ class ImageUploadFailure extends Failure {
 class ValidationFailure extends Failure {
   const ValidationFailure(super.message);
 }
+
+class InsufficientStockFailure extends Failure {
+  final String slotId;
+  final String medicineName;
+  final int availableStock;
+
+  const InsufficientStockFailure({
+    required this.slotId,
+    required this.medicineName,
+    required this.availableStock,
+    required String message,
+  }) : super(message);
+
+  @override
+  List<Object> get props => [message, slotId, medicineName, availableStock];
+}
+
+class PriceChangedFailure extends Failure {
+  final String slotId;
+  final String medicineName;
+  final double oldPrice;
+  final double newPrice;
+
+  const PriceChangedFailure({
+    required this.slotId,
+    required this.medicineName,
+    required this.oldPrice,
+    required this.newPrice,
+    required String message,
+  }) : super(message);
+
+  @override
+  List<Object> get props => [message, slotId, medicineName, oldPrice, newPrice];
+}
+
+class MachineUnavailableFailure extends Failure {
+  const MachineUnavailableFailure([
+    super.message = 'هذه الماكينة غير متاحة حالياً، يرجى اختيار ماكينة أخرى',
+  ]);
+}
