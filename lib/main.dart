@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
+import 'package:my_medical_vending_machine/core/widgets/offline_banner.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/screens/splash_screen.dart';
 import 'package:my_medical_vending_machine/firebase_options.dart';
@@ -48,6 +49,7 @@ class _MyAppState extends State<MyApp> {
     return MultiBlocProvider(
       providers: [BlocProvider<AuthCubit>(create: (_) => di.sl<AuthCubit>())],
       child: MaterialApp(
+        builder: (context, child) => OfflineBannerWrapper(child: child!),
         title: 'Medical Vending Machine',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(

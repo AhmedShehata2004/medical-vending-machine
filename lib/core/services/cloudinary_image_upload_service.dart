@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../errors/exceptions.dart';
 import 'image_upload_service.dart';
+import 'dart:async';
+import 'dart:io';
 
 class CloudinaryImageUploadService implements ImageUploadService {
   final String cloudName;
@@ -38,7 +40,9 @@ class CloudinaryImageUploadService implements ImageUploadService {
           ),
         );
 
-      final streamedResponse = await _client.send(request);
+      final streamedResponse = await _client
+    .send(request)
+    .timeout(const Duration(seconds: 20));
       final responseBody = await streamedResponse.stream.bytesToString();
 
       if (streamedResponse.statusCode != 200) {
@@ -58,6 +62,14 @@ class CloudinaryImageUploadService implements ImageUploadService {
       }
 
       return secureUrl;
+    }    on SocketException {
+      throw const ImageUploadException(
+        message: 'لا يوجد اتصال بالإنترنت لرفع الصورة',
+      );
+    } on TimeoutException {
+      throw const ImageUploadException(
+        message: 'الإنترنت ضعيف جداً، انتهت مهلة رفع الصورة',
+      );
     } on ImageUploadException {
       rethrow;
     } catch (e) {

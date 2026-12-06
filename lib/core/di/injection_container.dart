@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get_it/get_it.dart';
+import 'package:my_medical_vending_machine/core/network/network_info.dart';
 
 // Core Services
 import '../services/cloudinary_image_upload_service.dart';
@@ -53,6 +54,7 @@ Future<void> initServiceLocator() async {
       uploadPreset: 'medicines-unsigned',
     ),
   );
+  sl.registerLazySingleton<NetworkInfo>(() => NetworkInfoImpl());
 
   // Data Sources
   sl.registerLazySingleton<AuthRemoteDataSource>(
