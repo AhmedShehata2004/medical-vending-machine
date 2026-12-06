@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:my_medical_vending_machine/core/constants/app_assets.dart';
+import 'package:my_medical_vending_machine/features/admin/presentation/screens/admin_home_view.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/cubit/auth_states.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/screens/admin_placeholder_view.dart';
@@ -46,33 +47,39 @@ class _LoginScreenState extends State<LoginScreen> {
     debugPrint('Building LoginScreen');
     return BlocConsumer<AuthCubit, AuthState>(
       listener: (context, state) {
-      if (state is AuthFailureState) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(state.message),
-                backgroundColor: Colors.red.shade700,
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-          } else if (state is Authenticated) {
-            if (state.user.isAdmin) {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (_) => AdminPlaceholderView(admin: state.user)),
-              );
-            } else {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (_) => HomePlaceholderView(user: state.user)),
-              );
-            }
-          } else if (state is GuestModeActive) {
+        if (state is AuthFailureState) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.message),
+              backgroundColor: Colors.red.shade700,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        } else if (state is Authenticated) {
+          if (state.user.isAdmin) {
             Navigator.pushReplacement(
               context,
-              MaterialPageRoute(builder: (_) => const HomePlaceholderView(isGuest: true)),
+              MaterialPageRoute(
+                builder: (_) => AdminHomeView(admin: state.user),
+              ),
+            );
+          } else {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (_) => HomePlaceholderView(user: state.user),
+              ),
             );
           }
-        },
+        } else if (state is GuestModeActive) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const HomePlaceholderView(isGuest: true),
+            ),
+          );
+        }
+      },
       builder: (context, state) {
         final isLoading = state is AuthLoading;
         return SafeArea(
@@ -200,7 +207,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           text: 'تسجيل الدخول',
                           backgroundColor: const Color(0xFF1B5E20),
                           isLoading: isLoading,
-            
+
                           onPressed: isLoading ? null : _onSignInPressed,
                         ),
                         const SizedBox(height: 16),
@@ -216,7 +223,6 @@ class _LoginScreenState extends State<LoginScreen> {
                               : () {
                                   context.read<AuthCubit>().continueAsGuest();
                                 },
-                       
                         ),
                         const SizedBox(height: 16),
 
