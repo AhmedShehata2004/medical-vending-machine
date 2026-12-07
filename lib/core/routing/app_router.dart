@@ -12,7 +12,6 @@ import '../../features/admin/presentation/screens/admin_home_view.dart';
 import '../../features/admin/presentation/screens/admin_matrix_view.dart';
 import '../../features/auth/domain/entities/user_entity.dart';
 import '../../features/auth/presentation/screens/forgot_password_screen.dart';
-import '../../features/auth/presentation/screens/home_placeholder_view.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/sign_up_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
@@ -79,13 +78,17 @@ class AppRouter {
         path: AppRoutes.forgotPassword,
         builder: (context, state) => const ForgotPasswordScreen(),
       ),
-            GoRoute(
+      GoRoute(
         path: AppRoutes.userHome,
+        redirect: (context, state) {
+          if (state.extra is! UserHomeRouteArgs) return AppRoutes.splash;
+          return null;
+        },
         builder: (context, state) {
-          final args = state.extra as UserHomeRouteArgs?;
+          final args = state.extra! as UserHomeRouteArgs;
           return UserHomeView(
-            user: args?.user,
-            isGuest: args?.isGuest ?? false,
+            user: args.user,
+            isGuest: args.isGuest,
           );
         },
       ),

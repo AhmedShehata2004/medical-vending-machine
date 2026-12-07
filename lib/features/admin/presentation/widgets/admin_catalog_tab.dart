@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_dialogs.dart';
 import '../../domain/entities/admin_medicine_entity.dart';
 import '../cubit/admin_medicine_catalog_cubit.dart';
 import '../cubit/admin_medicine_catalog_state.dart';
@@ -212,30 +213,23 @@ class _AdminCatalogTabState extends State<AdminCatalogTab> {
   }
 
   void _confirmDelete(BuildContext context, AdminMedicineEntity medicine) {
-    showDialog(
+    showAppBlurredDialog<void>(
       context: context,
-      builder: (dialogCtx) => AlertDialog(
-        title: const Text('حذف الدواء'),
-        content: Text('هل تريد حذف "${medicine.name}" من الكتالوج العام؟'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogCtx),
-            child: const Text('إلغاء'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.dangerRed,
-            ),
-            onPressed: () {
-              Navigator.pop(dialogCtx);
-              context.read<AdminMedicineCatalogCubit>().deleteMedicine(
-                    medicineId: medicine.medicineId,
-                    currentAdminId: widget.currentAdminId,
-                  );
-            },
-            child: const Text('حذف'),
-          ),
-        ],
+      builder: (dialogCtx) => AppDialogCard(
+        icon: Icons.delete_outline_rounded,
+        isDestructive: true,
+        title: 'حذف الدواء',
+        message: 'هل تريد حذف "${medicine.name}" من الكتالوج العام نهائياً؟',
+        secondaryActionLabel: 'إلغاء',
+        onSecondaryAction: () => Navigator.pop(dialogCtx),
+        primaryActionLabel: 'حذف الدواء',
+        onPrimaryAction: () {
+          Navigator.pop(dialogCtx);
+          context.read<AdminMedicineCatalogCubit>().deleteMedicine(
+                medicineId: medicine.medicineId,
+                currentAdminId: widget.currentAdminId,
+              );
+        },
       ),
     );
   }

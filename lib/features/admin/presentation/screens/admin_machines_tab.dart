@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/services/map_launcher_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_dialogs.dart';
 import '../../domain/entities/admin_machine_entity.dart';
 import '../cubit/admin_machines_cubit.dart';
 import '../cubit/admin_machines_state.dart';
@@ -160,32 +161,24 @@ class AdminMachinesTab extends StatelessWidget {
   }
 
   void _confirmDelete(BuildContext context, AdminMachineEntity machine) {
-    showDialog(
+    showAppBlurredDialog<void>(
       context: context,
-      builder: (dialogCtx) => AlertDialog(
-        title: const Text('حذف الماكينة'),
-        content: Text(
-          'هل أنت متأكد من حذف "${machine.name}" مع جميع خاناتها (5×5)؟',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogCtx),
-            child: const Text('إلغاء'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.dangerRed,
-            ),
-            onPressed: () {
-              Navigator.pop(dialogCtx);
-              context.read<AdminMachinesCubit>().deleteMachine(
+      builder: (dialogCtx) => AppDialogCard(
+        icon: Icons.delete_forever_rounded,
+        isDestructive: true,
+        title: 'حذف الماكينة',
+        message:
+            'هل أنت متأكد من حذف "${machine.name}" مع جميع خاناتها (5×5)؟ لا يمكن التراجع عن هذا الإجراء.',
+        secondaryActionLabel: 'إلغاء',
+        onSecondaryAction: () => Navigator.pop(dialogCtx),
+        primaryActionLabel: 'حذف نهائي',
+        onPrimaryAction: () {
+          Navigator.pop(dialogCtx);
+          context.read<AdminMachinesCubit>().deleteMachine(
                 machineId: machine.machineId,
                 adminId: adminId,
               );
-            },
-            child: const Text('حذف نهائي'),
-          ),
-        ],
+        },
       ),
     );
   }

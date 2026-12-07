@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:my_medical_vending_machine/core/theme/app_theme.dart';
+import 'package:my_medical_vending_machine/core/widgets/app_dialogs.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/cubit/auth_states.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/widgets/custom_button.dart';
@@ -29,31 +31,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     }
   }
   void _showSuccessDialog(BuildContext context, String email) {
-    showDialog(
+    showAppBlurredDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
-          children: [
-            Icon(Icons.mark_email_read_rounded, color: Color(0xFF1B5E20), size: 28),
-            SizedBox(width: 8),
-            Text('تم إرسال الرابط', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          ],
-        ),
-        content: Text(
-          'تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني:\n\n$email\n\nيرجى فتح صندوق الوارد والضغط على الرابط لتغيير كلمة المرور الخاصة بك.',
-          style: const TextStyle(fontSize: 14, height: 1.5),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop(); // Close dialog
-              context.pop(); // Back to Login
-            },
-            child: const Text('العودة لتسجيل الدخول', style: TextStyle(color: Color(0xFF1B5E20), fontWeight: FontWeight.bold)),
-          ),
-        ],
+      builder: (dialogCtx) => AppDialogCard(
+        icon: Icons.mark_email_read_rounded,
+        accentColor: AppTheme.primaryGreen,
+        title: 'تم إرسال الرابط بنجاح',
+        message:
+            'تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني:\n\n$email\n\nيرجى فتح صندوق الوارد والضغط على الرابط لتغيير كلمة المرور.',
+        primaryActionLabel: 'العودة لتسجيل الدخول',
+        onPrimaryAction: () {
+          Navigator.of(dialogCtx).pop();
+          context.pop();
+        },
       ),
     );
   }

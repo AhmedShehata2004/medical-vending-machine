@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_dialogs.dart';
 import '../../../../core/widgets/app_medicine_image.dart';
 import '../../domain/entities/user_machine_entity.dart';
 import '../../domain/entities/user_medicine_slot_entity.dart';
@@ -35,26 +36,18 @@ class _UserProductDetailViewState extends State<UserProductDetailView> {
 
     final cartCubit = sl<UserCartCubit>();
     if (cartCubit.hasMachineConflict(widget.machine.machineId)) {
-      final replace = await showDialog<bool>(
+      final replace = await showAppBlurredDialog<bool>(
         context: context,
-        builder: (dialogCtx) => Directionality(
-          textDirection: TextDirection.rtl,
-          child: AlertDialog(
-            title: const Text('تبديل ماكينة السلة'),
-            content: Text(
+        builder: (dialogCtx) => AppDialogCard(
+          icon: Icons.swap_horiz_rounded,
+          accentColor: AppTheme.primaryDark,
+          title: 'تبديل ماكينة السلة',
+          message:
               'سلتك بها منتجات من "${cartCubit.state.activeMachine?.name}". هل تريد تفريغها وبدء طلب جديد من "${widget.machine.name}"؟',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogCtx).pop(false),
-                child: const Text('إلغاء'),
-              ),
-              ElevatedButton(
-                onPressed: () => Navigator.of(dialogCtx).pop(true),
-                child: const Text('تفريغ والإضافة'),
-              ),
-            ],
-          ),
+          secondaryActionLabel: 'إلغاء',
+          onSecondaryAction: () => Navigator.of(dialogCtx).pop(false),
+          primaryActionLabel: 'تفريغ والإضافة',
+          onPrimaryAction: () => Navigator.of(dialogCtx).pop(true),
         ),
       );
       if (replace != true || !mounted) return;

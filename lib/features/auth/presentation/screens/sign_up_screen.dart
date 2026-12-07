@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:my_medical_vending_machine/core/theme/app_theme.dart';
+import 'package:my_medical_vending_machine/core/widgets/app_dialogs.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/cubit/auth_states.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/widgets/custom_button.dart';
@@ -111,20 +113,17 @@ class _SignUpScreenState extends State<SignUpScreen> {
             ..hideCurrentSnackBar()
             ..showSnackBar(SnackBar(content: Text(state.message)));
         } else if (state is Authenticated) {
-          await showDialog<void>(
+          await showAppBlurredDialog<void>(
             context: context,
             barrierDismissible: false,
-            builder: (dialogContext) => AlertDialog(
-              title: const Text('تم إنشاء الحساب'),
-              content: const Text(
-                'تم إنشاء حسابك بنجاح. يمكنك الآن تسجيل الدخول.',
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('متابعة'),
-                ),
-              ],
+            builder: (dialogContext) => AppDialogCard(
+              icon: Icons.verified_user_rounded,
+              accentColor: AppTheme.primaryGreen,
+              title: 'تم إنشاء الحساب بنجاح',
+              message:
+                  'أهلاً بك! تم إنشاء حسابك بنجاح ويمكنك الآن استخدام التطبيق والطلب من أقرب ماكينة.',
+              primaryActionLabel: 'متابعة',
+              onPrimaryAction: () => Navigator.of(dialogContext).pop(),
             ),
           );
           if (context.mounted) context.pop();

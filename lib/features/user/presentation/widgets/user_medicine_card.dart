@@ -20,20 +20,16 @@ class UserMedicineCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(11),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFF6F8F7), Color(0xFFE3EAE6)],
-          ),
-          borderRadius: BorderRadius.circular(22),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
           border: Border.all(color: AppTheme.borderSubtle),
           boxShadow: [
             BoxShadow(
               color: AppTheme.primaryDark.withValues(alpha: 0.06),
-              blurRadius: 12,
-              offset: const Offset(0, 5),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
@@ -49,8 +45,8 @@ class UserMedicineCard extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.85),
-                    borderRadius: BorderRadius.circular(10),
+                    color: AppTheme.softBackground,
+                    borderRadius: BorderRadius.circular(9),
                   ),
                   child: Text(
                     'خانة ${slot.slotId}',
@@ -61,33 +57,57 @@ class UserMedicineCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                Text(
-                  'متاح ${slot.stock}',
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.bold,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2.5,
+                  ),
+                  decoration: BoxDecoration(
                     color: slot.isLowStock
-                        ? const Color(0xFFB45309)
-                        : AppTheme.primaryGreen,
+                        ? const Color(0xFFFEF3C7)
+                        : const Color(0xFFECFDF5),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: Text(
+                    'متاح ${slot.stock}',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      color: slot.isLowStock
+                          ? const Color(0xFFB45309)
+                          : AppTheme.primaryGreen,
+                    ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 8),
             Expanded(
-              child: Center(
-                child: Hero(
-                  tag: 'user_med_${slot.machineId}_${slot.slotId}',
-                  child: AppMedicineImage(
-                    imageUrl: slot.imageUrl,
-                    height: 84,
-                    fit: BoxFit.contain,
-                    iconSize: 42,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFFF6FAF8), Color(0xFFEDF4F0)],
+                  ),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Center(
+                  child: Hero(
+                    tag: 'user_med_${slot.machineId}_${slot.slotId}',
+                    child: AppMedicineImage(
+                      imageUrl: slot.imageUrl,
+                      height: 82,
+                      fit: BoxFit.contain,
+                      iconSize: 40,
+                    ),
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 9),
             Text(
               slot.name,
               maxLines: 2,
@@ -111,15 +131,15 @@ class UserMedicineCard extends StatelessWidget {
                 color: AppTheme.textSecondary,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 9),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
                   '${slot.price.toStringAsFixed(0)} ج.م',
                   style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w900,
                     color: AppTheme.primaryGreen,
                   ),
                 ),
@@ -127,11 +147,22 @@ class UserMedicineCard extends StatelessWidget {
                   onTap: onAddTap,
                   borderRadius: BorderRadius.circular(18),
                   child: Container(
-                    width: 34,
-                    height: 34,
-                    decoration: const BoxDecoration(
-                      color: AppTheme.primaryDark,
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [AppTheme.primaryGreen, AppTheme.primaryDark],
+                      ),
                       shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppTheme.primaryDark.withValues(alpha: 0.25),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
                     ),
                     child: const Icon(
                       Icons.add_rounded,

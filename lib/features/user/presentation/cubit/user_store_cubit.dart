@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:latlong2/latlong.dart';
 import '../../../../core/services/location_service.dart';
 import '../../domain/entities/user_machine_entity.dart';
 import '../../domain/entities/user_medicine_slot_entity.dart';
@@ -12,62 +13,29 @@ class UserStoreCubit extends Cubit<UserStoreState> {
 
   StreamSubscription<List<UserMachineEntity>>? _machinesSub;
   StreamSubscription<List<UserMedicineSlotEntity>>? _inventorySub;
+  StreamSubscription<bool>? _gpsStatusSub;
+  bool _userManuallySelectedMachine = false;
+  bool _hasRealGps = false;
 
   UserStoreCubit({
     required this.repository,
     required this.locationService,
-  }) : super(const UserStoreState());
+  }) : super(const UserStoreState(isUsingDefaultLocation: true));
 
   Future<void> initStore() async {
     emit(state.copyWith(isLoadingMachines: true, clearError: true));
 
-    final currentLoc = await locationService.getCurrentLocation();
-    final usedFallback = currentLoc == LocationService.defaultLocation;
-
-    if (isClosed) return;
-    emit(state.copyWith(
-      userLocation: currentLoc,
-      isUsingDefaultLocation: usedFallback,
-    ));
+    _startGpsStatusListener();
 
     _machinesSub?.cancel();
     _machinesSub = repository.watchActiveMachines().listen(
       (rawMachines) {
         if (isClosed) return;
-
-        final withDistances = rawMachines.map((m) {
-          final dist =
-              locationService.calculateDistanceInMeters(currentLoc, m.location);
-          return m.copyWith(distanceInMeters: dist);
-        }).toList()
-          ..sort((a, b) => a.distanceInMeters.compareTo(b.distanceInMeters));
-
-        UserMachineEntity? nextSelected = state.selectedMachine;
-        if (nextSelected != null) {
-          final stillActive = withDistances
-              .where((m) => m.machineId == nextSelected!.machineId)
-              .toList();
-          nextSelected =
-              stillActive.isNotEmpty ? stillActive.first : null;
-        }
-        nextSelected ??= withDistances.isNotEmpty ? withDistances.first : null;
-
-        final machineChanged =
-            nextSelected?.machineId != state.selectedMachine?.machineId;
-
-        emit(state.copyWith(
-          isLoadingMachines: false,
-          machines: withDistances,
-          selectedMachine: nextSelected,
-          clearSelectedMachine: nextSelected == null,
-          availableMedicines:
-              nextSelected == null ? const [] : state.availableMedicines,
-        ));
-
-        if (nextSelected != null &&
-            (machineChanged || _inventorySub == null)) {
-          _watchInventoryFor(nextSelected.machineId);
-        }
+        _applyMachinesUpdate(
+          rawMachines,
+          state.userLocation,
+          hasRealGps: _hasRealGps,
+        );
       },
       onError: (e) {
         if (isClosed) return;
@@ -77,6 +45,105 @@ class UserStoreCubit extends Cubit<UserStoreState> {
         ));
       },
     );
+
+    await refreshGps(selectNearest: !_userManuallySelectedMachine);
+  }
+
+  void _startGpsStatusListener() {
+    _gpsStatusSub?.cancel();
+    _gpsStatusSub = locationService.watchLocationServiceStatus().listen(
+      (enabled) {
+        if (isClosed) return;
+        if (!enabled) {
+          _handleGpsDisabledImmediately();
+        } else {
+          refreshGps(
+            selectNearest:
+                !_userManuallySelectedMachine || state.selectedMachine == null,
+          );
+        }
+      },
+      onError: (_) {},
+    );
+  }
+
+  void _handleGpsDisabledImmediately() {
+    _hasRealGps = false;
+    final clearedMachines = state.machines
+        .map((m) => m.copyWith(distanceInMeters: 0.0))
+        .toList();
+
+    final shouldClearSelection = !_userManuallySelectedMachine;
+    if (shouldClearSelection) {
+      _inventorySub?.cancel();
+      _inventorySub = null;
+    }
+
+    emit(state.copyWith(
+      userLocation: LocationService.defaultLocation,
+      isUsingDefaultLocation: true,
+      machines: clearedMachines,
+      clearSelectedMachine: shouldClearSelection,
+      availableMedicines:
+          shouldClearSelection ? const [] : state.availableMedicines,
+      isLoadingInventory:
+          shouldClearSelection ? false : state.isLoadingInventory,
+    ));
+  }
+
+  void _applyMachinesUpdate(
+    List<UserMachineEntity> rawMachines,
+    LatLng referenceLocation, {
+    required bool hasRealGps,
+    bool forceSelectNearest = false,
+  }) {
+    final withDistances = rawMachines.map((m) {
+      final dist = hasRealGps
+          ? locationService.calculateDistanceInMeters(
+              referenceLocation,
+              m.location,
+            )
+          : 0.0;
+      return m.copyWith(distanceInMeters: dist);
+    }).toList();
+
+    if (hasRealGps) {
+      withDistances.sort(
+        (a, b) => a.distanceInMeters.compareTo(b.distanceInMeters),
+      );
+    }
+
+    UserMachineEntity? nextSelected;
+    if (forceSelectNearest && hasRealGps) {
+      nextSelected = withDistances.isNotEmpty ? withDistances.first : null;
+    } else if (state.selectedMachine != null) {
+      final stillActive = withDistances
+          .where((m) => m.machineId == state.selectedMachine!.machineId)
+          .toList();
+      nextSelected = stillActive.isNotEmpty ? stillActive.first : null;
+    } else if (hasRealGps && !_userManuallySelectedMachine) {
+      nextSelected = withDistances.isNotEmpty ? withDistances.first : null;
+    } else {
+      // GPS is off and user hasn't picked a machine yet -> show Home Map with all machines
+      nextSelected = null;
+    }
+
+    final machineChanged =
+        nextSelected?.machineId != state.selectedMachine?.machineId;
+
+    emit(state.copyWith(
+      isLoadingMachines: false,
+      machines: withDistances,
+      selectedMachine: nextSelected,
+      clearSelectedMachine: nextSelected == null,
+      isLoadingInventory: nextSelected == null ? false : state.isLoadingInventory,
+      availableMedicines:
+          nextSelected == null ? const [] : state.availableMedicines,
+    ));
+
+    if (nextSelected != null && (machineChanged || _inventorySub == null)) {
+      _watchInventoryFor(nextSelected.machineId);
+    }
   }
 
   void _watchInventoryFor(String machineId) {
@@ -104,6 +171,7 @@ class UserStoreCubit extends Cubit<UserStoreState> {
   }
 
   void selectMachine(UserMachineEntity machine) {
+    _userManuallySelectedMachine = true;
     if (state.selectedMachine?.machineId == machine.machineId) return;
     emit(state.copyWith(
       selectedMachine: machine,
@@ -111,6 +179,17 @@ class UserStoreCubit extends Cubit<UserStoreState> {
       clearError: true,
     ));
     _watchInventoryFor(machine.machineId);
+  }
+
+  void clearSelectedMachineToShowMap() {
+    _userManuallySelectedMachine = true;
+    _inventorySub?.cancel();
+    _inventorySub = null;
+    emit(state.copyWith(
+      clearSelectedMachine: true,
+      availableMedicines: const [],
+      isLoadingInventory: false,
+    ));
   }
 
   void setCategory(String category) {
@@ -150,26 +229,39 @@ class UserStoreCubit extends Cubit<UserStoreState> {
     );
   }
 
-  Future<void> refreshGps() async {
-    final loc = await locationService.getCurrentLocation();
+  Future<void> refreshGps({bool selectNearest = true}) async {
+    final res = await locationService.fetchLocationWithStatus();
     if (isClosed) return;
-    final usedFallback = loc == LocationService.defaultLocation;
 
-    final updatedMachines = state.machines.map((m) {
-      final dist = locationService.calculateDistanceInMeters(loc, m.location);
-      return m.copyWith(distanceInMeters: dist);
-    }).toList()
-      ..sort((a, b) => a.distanceInMeters.compareTo(b.distanceInMeters));
+    if (!res.isRealGps) {
+      _handleGpsDisabledImmediately();
+      return;
+    }
 
+    _hasRealGps = true;
     emit(state.copyWith(
-      userLocation: loc,
-      isUsingDefaultLocation: usedFallback,
-      machines: updatedMachines,
+      userLocation: res.location,
+      isUsingDefaultLocation: false,
     ));
+
+    if (state.machines.isNotEmpty) {
+      _applyMachinesUpdate(
+        state.machines,
+        res.location,
+        hasRealGps: true,
+        forceSelectNearest: selectNearest,
+      );
+    }
+  }
+
+  Future<void> enableGpsAndRefresh() async {
+    await locationService.openLocationSettingsIfNeeded();
+    await refreshGps(selectNearest: true);
   }
 
   @override
   Future<void> close() {
+    _gpsStatusSub?.cancel();
     _machinesSub?.cancel();
     _inventorySub?.cancel();
     return super.close();
