@@ -1,4 +1,11 @@
 import 'package:go_router/go_router.dart';
+import 'package:my_medical_vending_machine/features/user/domain/entities/user_machine_entity.dart';
+import 'package:my_medical_vending_machine/features/user/domain/entities/user_medicine_slot_entity.dart';
+import 'package:my_medical_vending_machine/features/user/presentation/cubit/user_store_cubit.dart';
+import 'package:my_medical_vending_machine/features/user/presentation/screens/user_checkout_view.dart';
+import 'package:my_medical_vending_machine/features/user/presentation/screens/user_home_view.dart';
+import 'package:my_medical_vending_machine/features/user/presentation/screens/user_machines_map_view.dart';
+import 'package:my_medical_vending_machine/features/user/presentation/widgets/user_product_detail_view.dart';
 import '../../features/admin/domain/entities/admin_machine_entity.dart';
 import '../../features/admin/domain/entities/admin_medicine_entity.dart';
 import '../../features/admin/presentation/screens/admin_home_view.dart';
@@ -30,6 +37,28 @@ class AdminMatrixRouteArgs {
   });
 }
 
+class UserMachinesMapRouteArgs {
+  final UserStoreCubit storeCubit;
+  final String? initialMedicineQuery;
+
+  const UserMachinesMapRouteArgs({
+    required this.storeCubit,
+    this.initialMedicineQuery,
+  });
+}
+
+class UserProductDetailRouteArgs {
+  final UserMedicineSlotEntity slot;
+  final UserMachineEntity machine;
+  final bool isGuest;
+
+  const UserProductDetailRouteArgs({
+    required this.slot,
+    required this.machine,
+    required this.isGuest,
+  });
+}
+
 class AppRouter {
   static final GoRouter router = GoRouter(
     initialLocation: AppRoutes.splash,
@@ -50,11 +79,11 @@ class AppRouter {
         path: AppRoutes.forgotPassword,
         builder: (context, state) => const ForgotPasswordScreen(),
       ),
-      GoRoute(
+            GoRoute(
         path: AppRoutes.userHome,
         builder: (context, state) {
           final args = state.extra as UserHomeRouteArgs?;
-          return HomePlaceholderView(
+          return UserHomeView(
             user: args?.user,
             isGuest: args?.isGuest ?? false,
           );
@@ -84,6 +113,41 @@ class AppRouter {
             adminId: args.adminId,
             catalog: args.catalog,
           );
+        },
+      ),
+
+            GoRoute(
+        path: AppRoutes.userMachinesMap,
+        redirect: (context, state) =>
+            state.extra is! UserMachinesMapRouteArgs ? AppRoutes.splash : null,
+        builder: (context, state) {
+          final args = state.extra! as UserMachinesMapRouteArgs;
+          return UserMachinesMapView(
+            storeCubit: args.storeCubit,
+            initialMedicineQuery: args.initialMedicineQuery,
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.userProductDetail,
+        redirect: (context, state) =>
+            state.extra is! UserProductDetailRouteArgs ? AppRoutes.splash : null,
+        builder: (context, state) {
+          final args = state.extra! as UserProductDetailRouteArgs;
+          return UserProductDetailView(
+            slot: args.slot,
+            machine: args.machine,
+            isGuest: args.isGuest,
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.userCheckout,
+        redirect: (context, state) =>
+            state.extra is! UserEntity ? AppRoutes.splash : null,
+        builder: (context, state) {
+          final user = state.extra! as UserEntity;
+          return UserCheckoutView(user: user);
         },
       ),
     ],

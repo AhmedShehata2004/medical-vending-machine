@@ -6,4 +6,7 @@ abstract class AppRoutes {
   static const String userHome = '/home';
   static const String adminHome = '/admin';
   static const String adminMatrix = '/admin/matrix';
+    static const String userMachinesMap = '/home/machines-map';
+  static const String userProductDetail = '/home/product';
+  static const String userCheckout = '/home/checkout';
 }
