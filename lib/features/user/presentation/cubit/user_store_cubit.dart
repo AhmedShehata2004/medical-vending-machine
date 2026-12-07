@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:latlong2/latlong.dart';
 import '../../../../core/services/location_service.dart';
 import '../../domain/entities/user_machine_entity.dart';
 import '../../domain/entities/user_medicine_slot_entity.dart';
