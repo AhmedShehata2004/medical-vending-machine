@@ -42,3 +42,11 @@ class AuthFailureState extends AuthState {
   @override
   List<Object?> get props => [message];
 }
+class SignUpSuccess extends AuthState {
+  final UserEntity user;
+
+  const SignUpSuccess(this.user);
+
+  @override
+  List<Object?> get props => [user];
+}

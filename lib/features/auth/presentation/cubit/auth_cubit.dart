@@ -1,6 +1,7 @@
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:my_medical_vending_machine/core/usecases/use_Case.dart';
+import 'package:my_medical_vending_machine/features/auth/domain/entities/user_entity.dart';
 import 'package:my_medical_vending_machine/features/auth/domain/usecases/auto_login_use_case.dart';
 import 'package:my_medical_vending_machine/features/auth/domain/usecases/forgot_pass_use_case.dart';
 import 'package:my_medical_vending_machine/features/auth/domain/usecases/logout_use_case.dart';
@@ -61,7 +62,7 @@ class AuthCubit extends Cubit<AuthState> {
     );
     result.fold(
       (failure) => emit(AuthFailureState(failure.message)),
-      (user) => emit(Authenticated(user)),
+      (user) => emit(SignUpSuccess(user)),
     );
   }
     
@@ -84,7 +85,9 @@ class AuthCubit extends Cubit<AuthState> {
       (user) => emit(Authenticated(user)),
     );
   }  
-  
+   void confirmSignUp(UserEntity user) {
+  emit(Authenticated(user));
+}
 
  Future<void> sendPasswordReset(String email) async {
     emit(AuthLoading());

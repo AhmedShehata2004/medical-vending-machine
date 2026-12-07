@@ -24,7 +24,7 @@ abstract class AuthRemoteDataSource {
 
   Future<UserModel> signInWithGoogle();
 
-   Future<UserModel?> autoLogin();
+  Future<UserModel?> autoLogin();
 
   Future<void> sendPasswordResetEmail(String email);
 
@@ -43,7 +43,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     FirebaseFirestore? firestore,
     SecureStorageService? storageService,
     GoogleSignIn? googleSignIn,
-
+    
   }) : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
        _firestore = firestore ?? FirebaseFirestore.instance,
       _storageService = storageService ?? SecureStorageService(),
@@ -63,7 +63,6 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         email: email.trim(),
         password: password,
       );
-
       final user = credential.user;
       if (user == null) {
         throw const ServerException(
@@ -107,6 +106,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       }
 
       return userModel;
+
     } on FirebaseAuthException {
       rethrow;
     } catch (e) {
@@ -332,22 +332,37 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       throw ServerException(message: e.toString());
     }
   }
+  
   String _firestoreProfileErrorMessage(Object error) {
-    if (error is FirebaseException) {
-      switch (error.code) {
-        case 'permission-denied':
-          return 'تم رفض حفظ بيانات الحساب. راجع قواعد الأمان في Firestore للسماح للمستخدم بإنشاء مستنده داخل users.';
-        case 'failed-precondition':
-        case 'not-found':
-          return 'قاعدة Firestore غير جاهزة. أنشئ قاعدة بيانات Firestore في مشروع Firebase ثم حاول مجدداً.';
-        case 'unavailable':
-        case 'deadline-exceeded':
-          return 'تعذر الاتصال بـ Firestore. تحقق من الإنترنت وحاول مجدداً.';
-        default:
-          return 'تعذر حفظ بيانات الحساب في Firestore (${error.code}). راجع إعداد قاعدة البيانات وحاول مجدداً.';
-      }
+  if (error is FirebaseException) {
+    switch (error.code) {
+      case 'permission-denied':
+        return 'تم رفض حفظ بيانات الحساب. راجع قواعد الأمان في Firestore.';
+      case 'unauthenticated':
+        return 'انتهت جلسة المصادقة. يرجى تسجيل الدخول مرة أخرى.';
+      case 'failed-precondition':
+      case 'not-found':
+        return 'قاعدة البيانات غير جاهزة حالياً. يرجى المحاولة لاحقاً.';
+      case 'unavailable':
+      case 'deadline-exceeded':
+        return 'تعذر الاتصال بالخادم. تحقق من الإنترنت وحاول مجدداً.';
+      case 'resource-exhausted':
+        return 'تم تجاوز الحد المسموح به من الطلبات حالياً. حاول مرة أخرى بعد قليل.';
+      case 'invalid-argument':
+        return 'البيانات المدخلة غير صالحة للحفظ. يرجى مراجعتها والمحاولة مجدداً.';
+      case 'aborted':
+      case 'cancelled':
+        return 'تم إلغاء عملية الحفظ بسبب تعارض مؤقت. حاول مرة أخرى.';
+      case 'already-exists':
+        return 'بيانات هذا الحساب مسجلة بالفعل.';
+      case 'internal':
+      case 'unknown':
+        return 'حدث خطأ داخلي في الخادم. يرجى المحاولة لاحقاً.';
+      default:
+        return 'تعذر حفظ بيانات الحساب (${error.code}). حاول مرة أخرى.';
     }
-
-    return 'تعذر حفظ بيانات الحساب في Firestore. راجع إعداد قاعدة البيانات وحاول مجدداً.';
   }
+
+  return 'تعذر حفظ بيانات الحساب. تحقق من الاتصال وحاول مجدداً.';
+}
 }

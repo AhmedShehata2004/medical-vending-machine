@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:my_medical_vending_machine/core/theme/app_theme.dart';
 import 'package:my_medical_vending_machine/core/widgets/app_dialogs.dart';
 import 'package:my_medical_vending_machine/features/auth/presentation/cubit/auth_cubit.dart';
@@ -105,6 +104,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   }
 
   @override
+
   Widget build(BuildContext context) {
     return BlocConsumer<AuthCubit, AuthState>(
       listener: (context, state) async {
@@ -112,7 +112,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(SnackBar(content: Text(state.message)));
-        } else if (state is Authenticated) {
+        } else if (state is SignUpSuccess) {
           await showAppBlurredDialog<void>(
             context: context,
             barrierDismissible: false,
@@ -120,15 +120,17 @@ class _SignUpScreenState extends State<SignUpScreen> {
               icon: Icons.verified_user_rounded,
               accentColor: AppTheme.primaryGreen,
               title: 'تم إنشاء الحساب بنجاح',
-              message:
-                  'أهلاً بك! تم إنشاء حسابك بنجاح ويمكنك الآن استخدام التطبيق والطلب من أقرب ماكينة.',
+              message: 'أهلاً بك! تم إنشاء حسابك بنجاح ويمكنك الآن استخدام التطبيق والطلب من أقرب ماكينة.',
               primaryActionLabel: 'متابعة',
               onPrimaryAction: () => Navigator.of(dialogContext).pop(),
             ),
           );
-          if (context.mounted) context.pop();
+          if (context.mounted) {
+            context.read<AuthCubit>().confirmSignUp(state.user);
+          }
         }
       },
+
       builder: (context, state) {
         final isLoading = state is AuthLoading;
         return Scaffold(
