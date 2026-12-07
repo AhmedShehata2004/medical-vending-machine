@@ -66,4 +66,34 @@ class UserProfileCubit extends Cubit<UserProfileState> {
       },
     );
   }
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final user = currentUser;
+    emit(UserProfileUpdating(user: user, label: 'جاري تحديث كلمة المرور...'));
+
+    final result = await repository.changePassword(
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+    );
+    if (isClosed) return;
+
+    result.fold(
+      (failure) {
+        emit(UserProfileError(user: user, message: failure.message));
+        emit(UserProfileLoaded(user: user));
+      },
+      (_) {
+        emit(
+          UserProfileSuccess(
+            user: user,
+            message: 'تم تغيير كلمة المرور بنجاح',
+          ),
+        );
+        emit(UserProfileLoaded(user: user));
+      },
+    );
+  }
 }

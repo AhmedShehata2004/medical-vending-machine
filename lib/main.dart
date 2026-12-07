@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:device_preview/device_preview.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -11,7 +12,7 @@ import 'package:my_medical_vending_machine/firebase_options.dart';
 import 'core/di/injection_container.dart' as di;
 
 Future<void> main() async {
-  final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
+  final widgetsBinding = DevicePreview.enable();
   FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
@@ -38,7 +39,6 @@ class _MyAppState extends State<MyApp> {
   }
 
   void _initialization() async {
-    // You can add your initialization logic here (e.g., loading preferences, services)
     await Future.delayed(const Duration(seconds: 2));
     FlutterNativeSplash.remove();
   }

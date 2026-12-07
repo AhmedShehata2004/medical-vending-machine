@@ -60,6 +60,11 @@ class _UserHomeViewState extends State<UserHomeView>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _storeCubit = sl<UserStoreCubit>()..initStore();
+    if (!_isGuestMode) {
+      sl<UserCartCubit>().bindUser(widget.user!.uid);
+    } else {
+      sl<UserCartCubit>().unbindUser();
+    }
   }
 
   @override

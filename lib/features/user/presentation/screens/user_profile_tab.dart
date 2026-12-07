@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/services/image_upload_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_dialogs.dart';
 import '../../../../core/widgets/app_medicine_image.dart';
 import '../../../auth/domain/entities/user_entity.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
@@ -38,6 +39,9 @@ class UserProfileTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final minContentHeight = (screenHeight - 190).clamp(420.0, 900.0);
+
     return BlocConsumer<UserProfileCubit, UserProfileState>(
       listener: (context, state) {
         if (state is UserProfileSuccess) {
@@ -66,188 +70,287 @@ class UserProfileTab extends StatelessWidget {
             ? user.cardNumber
             : '**** **** **** 2026';
 
-        return Column(
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(26),
-                border: Border.all(color: AppTheme.borderSubtle),
-              ),
-              child: Column(
-                children: [
-                  Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Container(
-                        width: 92,
-                        height: 92,
-                        padding: const EdgeInsets.all(3),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: AppTheme.primaryGreen,
-                            width: 2.5,
+        return ConstrainedBox(
+          constraints: BoxConstraints(minHeight: minContentHeight),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(color: AppTheme.borderSubtle),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.primaryDark.withValues(alpha: 0.06),
+                      blurRadius: 18,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  children: [
+                    Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Container(
+                          width: 98,
+                          height: 98,
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: const LinearGradient(
+                              colors: [
+                                AppTheme.primaryGreen,
+                                AppTheme.primaryDark,
+                              ],
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color:
+                                    AppTheme.primaryGreen.withValues(alpha: 0.2),
+                                blurRadius: 12,
+                                offset: const Offset(0, 5),
+                              ),
+                            ],
                           ),
-                        ),
-                        child: ClipOval(
-                          child: user.photoUrl.isNotEmpty
-                              ? AppMedicineImage(
-                                  imageUrl: user.photoUrl,
-                                  width: 86,
-                                  height: 86,
-                                  fit: BoxFit.cover,
-                                )
-                              : CircleAvatar(
-                                  backgroundColor: AppTheme.softBackground,
-                                  child: Text(
-                                    user.fullName.isNotEmpty
-                                        ? user.fullName[0].toUpperCase()
-                                        : 'U',
-                                    style: const TextStyle(
-                                      fontSize: 32,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppTheme.primaryDark,
+                          child: ClipOval(
+                            child: user.photoUrl.isNotEmpty
+                                ? AppMedicineImage(
+                                    imageUrl: user.photoUrl,
+                                    width: 92,
+                                    height: 92,
+                                    fit: BoxFit.cover,
+                                  )
+                                : CircleAvatar(
+                                    backgroundColor: AppTheme.softBackground,
+                                    child: Text(
+                                      user.fullName.isNotEmpty
+                                          ? user.fullName[0].toUpperCase()
+                                          : 'U',
+                                      style: const TextStyle(
+                                        fontSize: 34,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppTheme.primaryDark,
+                                      ),
                                     ),
                                   ),
-                                ),
-                        ),
-                      ),
-                      if (isUpdating)
-                        const CircularProgressIndicator(
-                          color: AppTheme.primaryGreen,
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      ElevatedButton.icon(
-                        onPressed:
-                            isUpdating ? null : () => _pickAndUploadPhoto(context),
-                        icon: const Icon(Icons.camera_alt_outlined, size: 16),
-                        label: const Text('تغيير الصورة'),
-                        style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
                           ),
                         ),
-                      ),
-                      if (user.photoUrl.isNotEmpty) ...[
-                        const SizedBox(width: 8),
-                        OutlinedButton(
-                          onPressed: isUpdating ? null : cubit.removePhoto,
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppTheme.dangerRed,
-                            side: const BorderSide(color: AppTheme.dangerRed),
+                        if (isUpdating)
+                          const CircularProgressIndicator(
+                            color: AppTheme.primaryGreen,
                           ),
-                          child: const Text('حذف'),
-                        ),
                       ],
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  _InfoRow(
-                    icon: Icons.person_outline_rounded,
-                    label: 'الاسم',
-                    value: user.fullName,
-                  ),
-                  _InfoRow(
-                    icon: Icons.email_outlined,
-                    label: 'البريد الإلكتروني',
-                    value: user.email,
-                  ),
-                  _InfoRow(
-                    icon: Icons.phone_outlined,
-                    label: 'رقم الهاتف',
-                    value: user.phone.isNotEmpty ? user.phone : 'غير مضاف',
-                  ),
-                  _InfoRow(
-                    icon: Icons.location_on_outlined,
-                    label: 'العنوان',
-                    value: user.address.isNotEmpty ? user.address : 'غير مضاف',
-                  ),
-                  const SizedBox(height: 14),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF1E3A8A), Color(0xFF2563EB)],
-                      ),
-                      borderRadius: BorderRadius.circular(18),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(height: 12),
+                    Text(
+                      user.fullName,
+                      style: const TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w900,
+                        color: AppTheme.primaryDark,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      user.email,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text(
-                          'بطاقة الدفع المحفوظة (Visa)',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Directionality(
-                          textDirection: TextDirection.ltr,
-                          child: Text(
-                            cardText,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 1.5,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              user.cardHolder.isNotEmpty
-                                  ? user.cardHolder
-                                  : user.fullName,
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontSize: 12,
-                              ),
-                            ),
-                            Text(
-                              user.cardExpiry.isNotEmpty
-                                  ? user.cardExpiry
-                                  : '12/28',
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
+                        ElevatedButton.icon(
                           onPressed: isUpdating
                               ? null
-                              : () => _openEditSheet(context, user),
-                          icon: const Icon(Icons.edit_rounded, size: 18),
-                          label: const Text('تعديل البيانات والفيزا'),
+                              : () => _pickAndUploadPhoto(context),
+                          icon:
+                              const Icon(Icons.camera_alt_outlined, size: 16),
+                          label: const Text('تغيير الصورة'),
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 9,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
                         ),
+                        if (user.photoUrl.isNotEmpty) ...[
+                          const SizedBox(width: 8),
+                          OutlinedButton(
+                            onPressed: isUpdating ? null : cubit.removePhoto,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppTheme.dangerRed,
+                              side: const BorderSide(color: AppTheme.dangerRed),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            child: const Text('حذف'),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const Divider(height: 28),
+                    _InfoRow(
+                      icon: Icons.phone_outlined,
+                      label: 'رقم الهاتف',
+                      value: user.phone.isNotEmpty ? user.phone : 'غير مضاف',
+                    ),
+                    _InfoRow(
+                      icon: Icons.location_on_outlined,
+                      label: 'العنوان',
+                      value:
+                          user.address.isNotEmpty ? user.address : 'غير مضاف',
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topRight,
+                          end: Alignment.bottomLeft,
+                          colors: [Color(0xFF1E3A8A), Color(0xFF2563EB)],
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF1E3A8A)
+                                .withValues(alpha: 0.22),
+                            blurRadius: 12,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 10),
-                      OutlinedButton.icon(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'بطاقة الدفع المحفوظة',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              Text(
+                                'VISA',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 15,
+                                  letterSpacing: 1.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Text(
+                              cardText,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1.6,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                user.cardHolder.isNotEmpty
+                                    ? user.cardHolder
+                                    : user.fullName,
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              Text(
+                                user.cardExpiry.isNotEmpty
+                                    ? user.cardExpiry
+                                    : '12/28',
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: isUpdating
+                                ? null
+                                : () => _openEditSheet(context, user),
+                            icon: const Icon(Icons.edit_rounded, size: 17),
+                            label: const Text('تعديل البيانات'),
+                            style: ElevatedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 13),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: isUpdating
+                                ? null
+                                : () => _openChangePasswordDialog(context),
+                            icon: const Icon(
+                              Icons.lock_reset_rounded,
+                              size: 18,
+                              color: AppTheme.primaryDark,
+                            ),
+                            label: const Text(
+                              'تغيير الباسورد',
+                              style: TextStyle(
+                                color: AppTheme.primaryDark,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(
+                                color: AppTheme.primaryGreen,
+                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 13),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
                         onPressed: () {
-                          context.read<UserCartCubit>().clearCart();
+                          context.read<UserCartCubit>().unbindUser();
                           context.read<AuthCubit>().logout();
                           context.go(AppRoutes.login);
                         },
@@ -257,28 +360,46 @@ class UserProfileTab extends StatelessWidget {
                           color: AppTheme.dangerRed,
                         ),
                         label: const Text(
-                          'خروج',
+                          'تسجيل الخروج',
                           style: TextStyle(
                             color: AppTheme.dangerRed,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                         style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: AppTheme.dangerRed),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 14,
+                          side: BorderSide(
+                            color: AppTheme.dangerRed.withValues(alpha: 0.6),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
+    );
+  }
+
+  void _openChangePasswordDialog(BuildContext context) {
+    final profileCubit = context.read<UserProfileCubit>();
+    showAppBlurredDialog<void>(
+      context: context,
+      builder: (dialogCtx) => _ChangePasswordDialogBody(
+        onSubmit: (currentPassword, newPassword) {
+          Navigator.of(dialogCtx).pop();
+          profileCubit.changePassword(
+            currentPassword: currentPassword,
+            newPassword: newPassword,
+          );
+        },
+      ),
     );
   }
 
@@ -405,6 +526,230 @@ class UserProfileTab extends StatelessWidget {
   }
 }
 
+class _ChangePasswordDialogBody extends StatefulWidget {
+  final void Function(String currentPassword, String newPassword) onSubmit;
+
+  const _ChangePasswordDialogBody({required this.onSubmit});
+
+  @override
+  State<_ChangePasswordDialogBody> createState() =>
+      _ChangePasswordDialogBodyState();
+}
+
+class _ChangePasswordDialogBodyState extends State<_ChangePasswordDialogBody> {
+  final _formKey = GlobalKey<FormState>();
+  final _oldCtrl = TextEditingController();
+  final _newCtrl = TextEditingController();
+  final _confirmCtrl = TextEditingController();
+  bool _obscureOld = true;
+  bool _obscureNew = true;
+  bool _obscureConfirm = true;
+
+  @override
+  void dispose() {
+    _oldCtrl.dispose();
+    _newCtrl.dispose();
+    _confirmCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(24, 26, 24, 22),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFFFFF), Color(0xFFF6FAF7)],
+        ),
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(
+          color: AppTheme.primaryGreen.withValues(alpha: 0.25),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0A1F16).withValues(alpha: 0.22),
+            blurRadius: 34,
+            offset: const Offset(0, 16),
+          ),
+        ],
+      ),
+      child: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryGreen.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.lock_reset_rounded,
+                  size: 32,
+                  color: AppTheme.primaryGreen,
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'تغيير كلمة المرور',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.primaryDark,
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'أدخل كلمة المرور الحالية ثم كلمة المرور الجديدة وتأكيدها',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppTheme.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 18),
+              TextFormField(
+                controller: _oldCtrl,
+                obscureText: _obscureOld,
+                decoration: InputDecoration(
+                  labelText: 'كلمة المرور الحالية',
+                  prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscureOld
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      size: 20,
+                    ),
+                    onPressed: () =>
+                        setState(() => _obscureOld = !_obscureOld),
+                  ),
+                ),
+                validator: (v) => (v == null || v.isEmpty)
+                    ? 'يرجى إدخال كلمة المرور الحالية'
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _newCtrl,
+                obscureText: _obscureNew,
+                decoration: InputDecoration(
+                  labelText: 'كلمة المرور الجديدة',
+                  prefixIcon: const Icon(Icons.key_rounded, size: 20),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscureNew
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      size: 20,
+                    ),
+                    onPressed: () =>
+                        setState(() => _obscureNew = !_obscureNew),
+                  ),
+                ),
+                validator: (v) {
+                  if (v == null || v.isEmpty) {
+                    return 'يرجى إدخال كلمة المرور الجديدة';
+                  }
+                  if (v.length < 6) {
+                    return 'كلمة المرور يجب أن تكون 6 أحرف على الأقل';
+                  }
+                  if (v == _oldCtrl.text) {
+                    return 'كلمة المرور الجديدة يجب أن تختلف عن الحالية';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _confirmCtrl,
+                obscureText: _obscureConfirm,
+                decoration: InputDecoration(
+                  labelText: 'تأكيد كلمة المرور الجديدة',
+                  prefixIcon: const Icon(Icons.verified_user_outlined, size: 20),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscureConfirm
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      size: 20,
+                    ),
+                    onPressed: () =>
+                        setState(() => _obscureConfirm = !_obscureConfirm),
+                  ),
+                ),
+                validator: (v) {
+                  if (v == null || v.isEmpty) {
+                    return 'يرجى تأكيد كلمة المرور الجديدة';
+                  }
+                  if (v != _newCtrl.text) {
+                    return 'كلمة المرور غير متطابقة';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 22),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.primaryDark,
+                        side: const BorderSide(color: AppTheme.borderSubtle),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      child: const Text(
+                        'إلغاء',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        if (_formKey.currentState?.validate() ?? false) {
+                          widget.onSubmit(
+                            _oldCtrl.text.trim(),
+                            _newCtrl.text.trim(),
+                          );
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.primaryGreen,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      child: const Text(
+                        'تأكيد التغيير',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _InfoRow extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -434,8 +779,8 @@ class _InfoRow extends StatelessWidget {
               textAlign: TextAlign.left,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
                 color: AppTheme.primaryDark,
               ),
             ),

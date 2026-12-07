@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_medicine_image.dart';
 import '../cubit/user_cart_cubit.dart';
@@ -262,7 +263,7 @@ class UserCartTab extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 8),
                   SizedBox(
                     width: double.infinity,
                     height: 52,
@@ -327,49 +328,97 @@ class UserCartTab extends StatelessWidget {
   }
 
   Widget _buildEmptyCart(BuildContext context, UserCartState state) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 42, horizontal: 20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppTheme.borderSubtle),
-      ),
-      child: Column(
-        children: [
-          if (state.errorMessage != null) ...[
-            _buildAlertBox(
-              message: state.errorMessage!,
-              nearbyQuery: state.outOfStockMedicineQuery,
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final minHeight = (screenHeight - 210).clamp(380.0, 760.0);
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: minHeight),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFF6FBF8), Color(0xFFD9F0E3)],
+          ),
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(
+            color: AppTheme.primaryGreen.withValues(alpha: 0.16),
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (state.errorMessage != null) ...[
+              _buildAlertBox(
+                message: state.errorMessage!,
+                nearbyQuery: state.outOfStockMedicineQuery,
+              ),
+              const SizedBox(height: 24),
+            ],
+            Container(
+              width: 108,
+              height: 108,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.78),
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFF59E0B).withValues(alpha: 0.18),
+                    blurRadius: 24,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.shopping_bag_rounded,
+                size: 58,
+                color: Color(0xFFF59E0B),
+              ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 22),
+            const Text(
+              'سلة التسوق فارغة',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.primaryDark,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'تصفح الأقسام والأدوية المتاحة في ماكينة الصرف الذكية وأضف ما تحتاجه الآن.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13.5,
+                color: AppTheme.textSecondary,
+                height: 1.5,
+              ),
+            ),
+            const SizedBox(height: 26),
+            SizedBox(
+              height: 50,
+              child: ElevatedButton(
+                onPressed: onExplorePressed,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryGreen,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(horizontal: 34),
+                  shape: const StadiumBorder(),
+                ),
+                child: const Text(
+                  'تصفح الأقسام والأدوية',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
           ],
-          const Icon(
-            Icons.shopping_bag_outlined,
-            size: 62,
-            color: AppTheme.primaryGreen,
-          ),
-          const SizedBox(height: 14),
-          const Text(
-            'سلة المشتريات فارغة',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: AppTheme.primaryDark,
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'تصفح الأدوية المتاحة في ماكينة الصرف الذكية وأضف ما تحتاجه الآن.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
-          ),
-          const SizedBox(height: 20),
-          ElevatedButton(
-            onPressed: onExplorePressed,
-            child: const Text('تصفح الأدوية'),
-          ),
-        ],
+        ),
       ),
     );
   }

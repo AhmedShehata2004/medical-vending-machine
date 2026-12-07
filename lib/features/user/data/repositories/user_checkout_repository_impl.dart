@@ -86,4 +86,31 @@ class UserCheckoutRepositoryImpl implements UserCheckoutRepository {
   Stream<List<UserOrderEntity>> watchUserOrders(String userId) {
     return remoteDataSource.watchUserOrders(userId);
   }
+
+  @override
+  Future<SavedUserCart> fetchUserCart(String userId) async {
+    try {
+      return await remoteDataSource.fetchUserCart(userId);
+    } catch (_) {
+      return const SavedUserCart();
+    }
+  }
+
+  @override
+  Future<void> saveUserCart({
+    required String userId,
+    required UserMachineEntity? machine,
+    required List<CartItemEntity> items,
+  }) async {
+    try {
+      await remoteDataSource.saveUserCart(
+        userId: userId,
+        machine: machine,
+        items: items,
+      );
+    } catch (_) {
+      // Offline Firestore cache queues writes automatically when supported;
+      // ignore transient errors so cart UI remains responsive.
+    }
+  }
 }

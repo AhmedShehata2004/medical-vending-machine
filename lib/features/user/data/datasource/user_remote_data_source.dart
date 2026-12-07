@@ -1,10 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:latlong2/latlong.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../auth/domain/entities/user_entity.dart';
 import '../../domain/entities/cart_item_entity.dart';
 import '../../domain/entities/user_machine_entity.dart';
 import '../../domain/entities/user_medicine_slot_entity.dart';
 import '../../domain/entities/user_order_entity.dart';
+import '../../domain/repositories/user_checkout_repository.dart';
 import '../models/user_machine_model.dart';
 import '../models/user_medicine_slot_model.dart';
 import '../models/user_order_model.dart';
@@ -31,6 +33,14 @@ abstract class UserRemoteDataSource {
   });
 
   Stream<List<UserOrderModel>> watchUserOrders(String userId);
+
+  Future<SavedUserCart> fetchUserCart(String userId);
+
+  Future<void> saveUserCart({
+    required String userId,
+    required UserMachineEntity? machine,
+    required List<CartItemEntity> items,
+  });
 
   Future<UserEntity> updateUserProfile(UserEntity updatedUser);
 }
@@ -272,6 +282,106 @@ class UserRemoteDataSourceImpl implements UserRemoteDataSource {
       });
       return orders;
     });
+  }
+
+  @override
+  Future<SavedUserCart> fetchUserCart(String userId) async {
+    final doc = await _usersRef.doc(userId).get();
+    final data = doc.data();
+    if (data == null || data['savedCart'] is! Map) {
+      return const SavedUserCart();
+    }
+
+    final cartMap = Map<String, dynamic>.from(data['savedCart'] as Map);
+    final rawItems = (cartMap['items'] as List?) ?? const [];
+    final items = rawItems.whereType<Map>().map((raw) {
+      final map = Map<String, dynamic>.from(raw);
+      return CartItemEntity(
+        slotId: (map['slotId'] ?? '').toString(),
+        medicineId: (map['medicineId'] ?? '').toString(),
+        machineId: (map['machineId'] ?? '').toString(),
+        name: (map['name'] ?? '').toString(),
+        activeIngredient: (map['activeIngredient'] ?? '').toString(),
+        category: (map['category'] ?? '').toString(),
+        imageUrl: (map['imageUrl'] ?? '').toString(),
+        price: (map['price'] as num?)?.toDouble() ?? 0.0,
+        quantity: (map['quantity'] as num?)?.toInt() ?? 1,
+        maxAvailableStock: (map['maxAvailableStock'] as num?)?.toInt() ?? 1,
+      );
+    }).where((i) => i.slotId.isNotEmpty && i.quantity > 0).toList();
+
+    if (items.isEmpty) {
+      return const SavedUserCart();
+    }
+
+    UserMachineEntity? machine;
+    if (cartMap['machine'] is Map) {
+      final m = Map<String, dynamic>.from(cartMap['machine'] as Map);
+      machine = UserMachineEntity(
+        machineId: (m['machineId'] ?? '').toString(),
+        adminId: (m['adminId'] ?? '').toString(),
+        name: (m['name'] ?? '').toString(),
+        address: (m['address'] ?? '').toString(),
+        location: LatLng(
+          (m['lat'] as num?)?.toDouble() ?? 30.0444,
+          (m['lng'] as num?)?.toDouble() ?? 31.2357,
+        ),
+        status: (m['status'] ?? 'active').toString(),
+        qrSecret: (m['qrSecret'] ?? '').toString(),
+      );
+    }
+
+    return SavedUserCart(machine: machine, items: items);
+  }
+
+  @override
+  Future<void> saveUserCart({
+    required String userId,
+    required UserMachineEntity? machine,
+    required List<CartItemEntity> items,
+  }) async {
+    if (items.isEmpty || machine == null) {
+      await _usersRef.doc(userId).set({
+        'savedCart': {
+          'machine': null,
+          'items': const [],
+          'updatedAt': FieldValue.serverTimestamp(),
+        },
+      }, SetOptions(merge: true));
+      return;
+    }
+
+    await _usersRef.doc(userId).set({
+      'savedCart': {
+        'machine': {
+          'machineId': machine.machineId,
+          'adminId': machine.adminId,
+          'name': machine.name,
+          'address': machine.address,
+          'lat': machine.location.latitude,
+          'lng': machine.location.longitude,
+          'status': machine.status,
+          'qrSecret': machine.qrSecret,
+        },
+        'items': items
+            .map(
+              (i) => {
+                'slotId': i.slotId,
+                'medicineId': i.medicineId,
+                'machineId': i.machineId,
+                'name': i.name,
+                'activeIngredient': i.activeIngredient,
+                'category': i.category,
+                'imageUrl': i.imageUrl,
+                'price': i.price,
+                'quantity': i.quantity,
+                'maxAvailableStock': i.maxAvailableStock,
+              },
+            )
+            .toList(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      },
+    }, SetOptions(merge: true));
   }
 
   @override

@@ -9,4 +9,9 @@ abstract class UserProfileRepository {
   );
 
   Future<Either<Failure, UserEntity>> updateUserProfile(UserEntity updatedUser);
+
+  Future<Either<Failure, Unit>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
 }

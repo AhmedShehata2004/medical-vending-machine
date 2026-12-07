@@ -1,4 +1,5 @@
-  import 'package:flutter_bloc/flutter_bloc.dart';
+import 'dart:async';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../auth/domain/entities/user_entity.dart';
 import '../../domain/entities/cart_item_entity.dart';
@@ -9,9 +10,52 @@ import 'user_cart_state.dart';
 
 class UserCartCubit extends Cubit<UserCartState> {
   final UserCheckoutRepository checkoutRepository;
+  String? _boundUserId;
 
   UserCartCubit({required this.checkoutRepository})
       : super(const UserCartState());
+
+  Future<void> bindUser(String userId) async {
+    if (userId.isEmpty) return;
+    if (_boundUserId == userId && !state.isEmpty) return;
+    _boundUserId = userId;
+
+    final saved = await checkoutRepository.fetchUserCart(userId);
+    if (isClosed || _boundUserId != userId) return;
+
+    if (saved.items.isNotEmpty && saved.machine != null) {
+      emit(state.copyWith(
+        items: saved.items,
+        activeMachine: saved.machine,
+        clearPendingOrderId: true,
+        clearError: true,
+      ));
+    } else if (state.items.isNotEmpty && state.activeMachine != null) {
+      // Preserve any locally added items if remote cart was empty
+      _persistCart();
+    } else {
+      emit(const UserCartState());
+    }
+  }
+
+  /// Clears only the local in-memory state on logout so the remote Firestore
+  /// cart stays intact when the user logs back in from any device.
+  void unbindUser() {
+    _boundUserId = null;
+    emit(const UserCartState());
+  }
+
+  void _persistCart() {
+    final uid = _boundUserId;
+    if (uid == null || uid.isEmpty) return;
+    unawaited(
+      checkoutRepository.saveUserCart(
+        userId: uid,
+        machine: state.activeMachine,
+        items: state.items,
+      ),
+    );
+  }
 
   bool hasMachineConflict(String machineId) {
     return !state.isEmpty &&
@@ -64,6 +108,7 @@ class UserCartCubit extends Cubit<UserCartState> {
       clearOutOfStockQuery: true,
       priceUpdatedNotice: false,
     ));
+    _persistCart();
   }
 
   void updateQuantity(String slotId, int newQuantity) {
@@ -85,6 +130,7 @@ class UserCartCubit extends Cubit<UserCartState> {
       clearError: true,
       priceUpdatedNotice: false,
     ));
+    _persistCart();
   }
 
   void removeItem(String slotId) {
@@ -95,14 +141,20 @@ class UserCartCubit extends Cubit<UserCartState> {
       clearPendingOrderId: true,
       clearError: true,
     ));
+    _persistCart();
   }
 
   void clearCart() {
     emit(const UserCartState());
+    _persistCart();
   }
 
   void clearCompletedOrder() {
     emit(state.copyWith(clearCompletedOrder: true));
+  }
+
+  void clearError() {
+    emit(state.copyWith(clearError: true));
   }
 
   Future<void> processCheckout({
@@ -141,6 +193,7 @@ class UserCartCubit extends Cubit<UserCartState> {
       (failure) => _handleCheckoutFailure(failure),
       (order) {
         emit(UserCartState(completedOrder: order));
+        _persistCart();
       },
     );
   }
@@ -168,6 +221,7 @@ class UserCartCubit extends Cubit<UserCartState> {
         errorMessage: failure.message,
         outOfStockMedicineQuery: failure.medicineName,
       ));
+      _persistCart();
       return;
     }
 
@@ -184,6 +238,7 @@ class UserCartCubit extends Cubit<UserCartState> {
         errorMessage: failure.message,
         priceUpdatedNotice: true,
       ));
+      _persistCart();
       return;
     }
 
